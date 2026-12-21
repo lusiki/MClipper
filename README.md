@@ -8,13 +8,14 @@ Search recent Croatian media coverage from your browser. The hosted app is open 
 
 1. Enter up to ten one- or two-word terms. Press Enter after each, paste a comma-separated list or choose an example.
 2. Select the last 10 days, the last 30 days or the previous calendar month. Times use Europe/Zagreb. Today includes only records available by the search cutoff.
-3. Choose **Search**. Select a term below the chart to filter the dashboard. **View all** compares channels and terms.
-4. Click a channel bar or pick a platform in **Mentions**. Choose a term for the links. Open the original post or article. For supported posts, **Preview** loads the original platform’s player or post. The platform may require sign-in, remove a post or block previews.
-5. **Export CSV** downloads aggregate totals for all terms and channels plus the daily series in view. The file includes your terms. It excludes posts, URLs and account information.
+3. Choose **Search**. Each term has a separate card with its own count and leading channel. Select a card for its daily chart, channel breakdown and links. **Compare channels** puts the terms in separate columns.
+4. Click a channel bar or pick a platform in **Mentions**. Open an original post or article. For supported posts, **Preview** loads the original platform’s player or post. The platform may require sign-in, remove a post or block previews.
+5. Add a term and choose **Search** to keep the current cutoff and earlier results. **Refresh** starts a fresh search for the current terms. Changing the period or resuming an expired session also starts a fresh search.
+6. **Export term CSV** downloads the selected term’s total, channels and daily series. Each term gets a separate file without posts, URLs or account information.
 
 ## Reading the results
 
-The search index treats each term as a quoted phrase. Its coverage and treatment of spelling and punctuation affect matches. One record can match multiple terms. The combined OR query counts that record once. Different publications of the same story can count separately. A gap in coverage can look like an absence of mentions.
+The search index treats each term as a quoted phrase. Its coverage and treatment of spelling and punctuation affect matches. Each query contains one term. A record matching multiple terms counts once in each corresponding result, even if a word repeats. Different publications of the same story can count separately. A gap in coverage can look like an absence of mentions.
 
 Public counts are rounded independently to the nearest five. Zero stays zero. Counts from one to four display as `<5` and leave a gap in the chart. If a whole period has fewer than five matches, the daily series is withheld. CSV uses `WITHHELD` for unqueried dates and `PENDING-DATA` for a failed request. The feed can change while a search runs.
 
@@ -24,9 +25,11 @@ Links are available for one term and channel at a time when at least five record
 
 Odaberite **HR**. Upišite do deset pojmova od jedne ili dvije riječi. Pritisnite Enter nakon svakog pojma ili zalijepite popis odvojen zarezima. Odaberite zadnjih 10 ili 30 dana ili prošli kalendarski mjesec pa pritisnite **Pretraži**. Današnji dan obuhvaća razdoblje do trenutka pretrage prema zagrebačkom vremenu.
 
-Klikom na traku grafikona ili odabirom vrste medija u odjeljku **Objave** otvorit ćete popis poveznica za jedan pojam. Za neke objave dostupan je i **Pregled**. Otvaranjem poveznice ili pregleda povezujete se s izvornom platformom. Za pristup može biti potrebna prijava.
+Svaki pojam ima zasebnu karticu. Odaberite je za prikaz grafikona, vrsta medija i poveznica za taj pojam. Odaberite **Usporedi vrste medija** za prikaz pojmova u zasebnim stupcima. Ako objava sadrži više traženih pojmova, računa se jednom za svaki od njih. Kad dodate pojam i pritisnete **Pretraži**, za sve pojmove vrijedi isti trenutak presjeka podataka. Za novi presjek odaberite **Osvježi**. Promjenom razdoblja ili nakon isteka sesije pretraga počinje iznova.
 
-Nulu prikazujemo kao 0, a od jedne do četiri objave kao `<5`. Veće brojeve zaokružujemo na najbliži višekratnik broja pet. Poveznice su dostupne kada za odabrani pojam i vrstu medija postoji najmanje pet rezultata. Tablica CSV sadrži pojmove i zbirne podatke, bez objava i poveznica.
+Klikom na traku grafikona ili odabirom vrste medija u odjeljku **Objave** otvorit ćete popis poveznica. Za neke objave dostupan je i **Pregled**. Otvaranjem poveznice ili pregleda povezujete se s izvornom platformom. Za pristup može biti potrebna prijava. Poveznica može otkriti s kojeg je računa objava poslana.
+
+Nulu prikazujemo kao 0, a od jedne do četiri objave kao `<5`. Veće brojeve zaokružujemo na najbliži višekratnik broja pet. Poveznice su dostupne kada za odabrani pojam i vrstu medija postoji najmanje pet rezultata. Svaki se broj zaokružuje zasebno. Ako je za cijelo razdoblje pronađeno između jedne i četiri objave, dnevni se podaci ne prikazuju. Za preuzimanje podataka samo za odabrani pojam odaberite **CSV za pojam**. U CSV-u `WITHHELD` označuje uskraćene dnevne podatke, a `PENDING-DATA` neuspjelo dohvaćanje.
 
 ## Development
 

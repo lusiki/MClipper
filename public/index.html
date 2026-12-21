@@ -56,10 +56,15 @@
       <p class="fine" data-copy="publicNote"></p>
     </section>
     <section id="results" hidden>
+      <div class="resultHead">
+        <h2 id="resultsTitle" data-copy="byTerm"></h2>
+        <button class="link" id="compare"><span data-icon="table"></span><span data-copy="compare"></span></button>
+      </div>
+      <div id="reports" role="group" aria-labelledby="resultsTitle"></div>
+      <p class="fine" id="independent" data-copy="independent"></p>
+      <section id="report" aria-labelledby="activeTerm" hidden>
       <div class="tools">
-        <label class="select filter">
-          <span data-icon="filter"></span><select id="filter"></select><span data-icon="down"></span>
-        </label>
+        <h2 id="activeTerm"></h2>
         <span id="dates"></span>
         <span id="updated"></span>
         <button class="outline" id="export"><span data-icon="download"></span><span data-copy="export"></span></button>
@@ -74,9 +79,8 @@
           </div>
           <div class="stats"><strong id="total"></strong><span data-copy="mentions"></span><span id="today"></span></div>
           <div id="plot"></div>
-          <div id="breakdown"></div>
+
           <p class="fine" data-copy="rounded"></p>
-          <p class="fine" id="overlap" data-copy="overlap"></p>
         </article>
         <article class="card channels">
           <div class="row">
@@ -89,9 +93,8 @@
       </div>
       <article class="card stories" id="mentions">
         <div class="row">
-          <h2 data-copy="articles"></h2>
+          <h2 id="mentionsHeading"></h2>
           <span id="webCount"></span>
-          <label class="select linkTerms"><select id="linkTerm"></select><span data-icon="down"></span></label>
           <label class="select platforms">
             <span data-icon="filter"></span><select id="platform"></select><span data-icon="down"></span>
           </label>
@@ -105,6 +108,7 @@
         <div id="articles"></div>
         <div id="pager"></div>
       </article>
+      </section>
       <footer><span data-copy="coverage"></span><button class="link" data-copy="help" id="footerHelp"></button></footer>
     </section>
   </main>

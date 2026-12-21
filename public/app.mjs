@@ -10,7 +10,6 @@ const num = n => n.toLocaleString(lang === 'hr' ? 'hr-HR' : 'en-GB')
 const format = (stamp, options) => new Date(stamp).toLocaleString(lang === 'hr'?'hr-HR':'en-GB', {timeZone:'Europe/Zagreb',...options})
 const date = (stamp, year = false) => format(stamp,{day:'numeric', month:'short', ...(year && {year:'numeric'})})
 const time = stamp => format(stamp,{hour:'2-digit', minute:'2-digit', hourCycle:'h23'})
-const termColor = index => colors[index<0 ? 0 : index]
 const badge = (i, label) => `<span class="badge" style="--ink:${colors[i]}"><i></i>${esc(label)}</span>`
 const retry = code => `<span>${t(code)}</span> <button class="link retry">${t('retry')}</button>`
 const loading = key => `<span class="spinner"></span> ${t(key)}`
@@ -18,7 +17,7 @@ const dot = (i) => `<i style="--ink:${colors[i]}"></i>`
 
 let lang = localStorage.getItem('mediascope.lang') === 'hr' ? 'hr' : 'en'
 let draft = []
-let platform='WEB', nextRequest=0, linked=0
+let nextRequest=0
 const examples=[
   [['Croatian cities','Hrvatski gradovi'],['Zagreb','Split','Rijeka','Osijek'],'WEB','#6552ed'],
   [['Technology','Tehnologija'],['Umjetna inteligencija','Robotika','Tehnologija'],'RADIO','#078573'],
@@ -38,13 +37,11 @@ $('examples').onclick=e=>{
   renderInput()
   search()
 }
-let state, view, list, scan, currentError, inputError, working = false
-const selected = () => view.index < 0 ? state.all : state.counts[view.index]
-const termName = i => i < 0 ? t('all') : state.terms[i]
-const stats = () => [state.all,...state.counts]
-const linkIndex=()=>state.terms.length===1?-1:view.index===-1?linked:view.index
-const linkData=()=>linkIndex()===-1?state.all:state.counts[linkIndex()]
-const channelCount=()=>linkData()?valueFor(linkData(),platform):0
+let reports=[], active, scan, searchPeriod, inputError, working=false
+const selected=()=>active.data.summary
+const channelCount=()=>valueFor(selected(),active.platform)
+const sameSearch=()=>searchPeriod===$('period').value && !reports.some(r=>r.error) &&
+  draft.length===reports.length && draft.every((term,i)=>reports[i].term===term)
 const dailyLabel=value=>value==='failed'?'—':value==='withheld'?'—':value===null?'<5':num(value)
 const amount=n=>n===null?'<5':n===0?'0':'≈'+num(n)
 const printAmount=n=>esc(amount(n))
@@ -71,7 +68,7 @@ function translate() {
   showExamples()
   for (const el of document.querySelectorAll('[data-copy]')) el.textContent=t(el.dataset.copy)
   for (const id of ['en','hr']) $(id).setAttribute('aria-pressed',String(id===lang))
-  for (const id of ['clear','filter','order','close','period','dailyInfo','sourceInfo']) {
+  for (const id of ['clear','order','close','period','dailyInfo','sourceInfo']) {
     $(id).title=t(id.endsWith('Info')?'captions':id)
     $(id).setAttribute('aria-label',$(id).title)
   }
@@ -80,8 +77,8 @@ function translate() {
   $('export').title = t('owner')
   $('export').setAttribute('aria-description',t('owner'))
   renderInput()
-  renderStatus()
-  if (state) renderResults()
+  renderCards()
+  renderResults()
 }
 function renderInput() {
   $('chips').innerHTML = draft.map((term,i)=>`<span class="chip" style="--ink:${colors[i]}">
@@ -93,7 +90,10 @@ function renderInput() {
   hint()
 }
 function hint() {
-  const changed = state && (state.period!==$('period').value || JSON.stringify(draft)!==JSON.stringify(state.terms) || $('term').value.trim())
+  const unchanged=sameSearch() && !$('term').value.trim()
+  const changed=reports.length && !unchanged
+  $('go').querySelector('[data-copy]').textContent=t(unchanged?'refresh':'search')
+  $('go').disabled=unchanged && working
   $('hint').className = inputError?'error':''
   $('hint').hidden = !inputError && !changed && document.activeElement!==$('term')
   $('hint').textContent = t(inputError || 'edit')
@@ -161,104 +161,153 @@ $('period').onchange = hint
 $('search').onsubmit = event => {event.preventDefault(); if (commit()) search()}
 
 function renderStatus() {
-  $('go').disabled=working
-  $('status').className='status '+(working?'waiting':currentError?'failed':state?'ready':'')
-  $('notice').hidden=!working && !currentError
-  $('notice').className=currentError?'error':''
-  $('notice').innerHTML = currentError?retry(currentError):working?loading('loading'):''
-  $('results').hidden=!state
-  $('welcome').hidden=!!state || working || !!currentError
+  $('status').className='status '+(working?'waiting':reports.some(r=>r.error)?'failed':reports.length?'ready':'')
+  $('notice').hidden=!active?.error
+  $('notice').className='error'
+  $('notice').innerHTML=active?.error ? esc(active.term)+' · '+retry(active.error) : ''
+  $('results').hidden=!reports.length
+  $('welcome').hidden=!!reports.length
+  $('report').hidden=!active?.data
+  $('compare').hidden=reports.length<2
+  $('compare').disabled=working || !reports.some(r=>r.data)
+  $('independent').hidden=reports.length<2
 }
-$('notice').onclick = e => {if (e.target.closest('.retry')) $('search').requestSubmit()}
-
-async function search() {
-  scan?.abort()
-  platform='WEB'
-  nextRequest=0
-  linked=0
-  view?.control.abort()
-  list?.control.abort()
-  scan = new AbortController()
-  const {signal} = scan
-  working=true
-  currentError=null
-  state=view=list=null
+function renderCards() {
+  const focus=document.activeElement?.closest('#reports button')?.dataset.index
+  $('reports').innerHTML=reports.map((r,i)=>{
+    const row=r.data?.summary
+    const [first,second]=row?.sources||[]
+    const leading=first && first[1]!==null && first[1]!==second?.[1]?first:null
+    const score=row?printAmount(row.count):r.error?'—':'…'
+    const hint=r.error?t('retry'):!row?t('refreshing'):leading?
+      esc(channel(leading[0]))+' · '+printAmount(leading[1]):!row.count?t(row.count===null?'smallCard':'noSources'):t('mentions')
+    return `<button class="termCard" data-index="${i}" aria-pressed="${r===active}" aria-controls="report"
+      style="--ink:${colors[i]}" title="${esc(r.term)}">
+        <span class="termLabel">${dot(i)}<b>${esc(r.term)}</b>${r===active?'<span class="selectedTick" aria-hidden="true">✓</span>':''}</span>
+        <strong>${score}</strong>
+        <span class="termMeta" title="${leading?t('top'):''}">${hint}</span>
+        ${row?.count?`<span class="cardChannels">${row.sources.slice(0,3).map(([k,n])=>
+          `<span><span class="sourceIcon" style="color:${channelColors[k]||'#686080'}">${icon(k,16)}</span>${esc(channel(k))}<b>${printAmount(n)}</b></span>`).join('')}</span>
+          <span class="cardCaption">${t('mentions')}</span>`:''}
+      </button>`
+  }).join('')
+  if (focus!==undefined) $('reports').children[Number(focus)]?.focus({preventScroll:true})
   renderStatus()
-  hint()
-  const request = {terms:draft.slice(), period:$('period').value}
-  try {
-    const result = await api('search',request,signal)
-    if (signal.aborted) return
-    const counts = Array(result.terms.length).fill(undefined)
-    if (counts.length===1 || result.all.count===0) counts.fill(result.all)
-    state={...result, counts, daily:new Map(), failures:new Map()}
-    working=false
-    renderStatus()
-    hint()
-    choose(-1)
-    fetchTerms(signal)
-  } catch (e) {
-    if (signal.aborted) return
-    working=false
-    currentError=e.message
-    state=null
-    renderStatus()
-  }
 }
 
-async function fetchTerms(signal) {
-  const pending = state.counts.flatMap((v,i)=> v==null ? [i] : [])
-  for (const index of pending) {
-    if (signal.aborted) return
-    try {
-      const row = await api('count',{id:state.id,index},signal)
-      if (signal.aborted) return
-      state.counts[index]=row
-      state.failures.delete(index)
-    } catch (error) {
-      if (signal.aborted) return
-      state.counts[index]=null
-      state.failures.set(index,error.message)
-    }
-    renderBreakdown()
-    renderWarnings()
-    if (view.index===index) choose(index)
-    else if (view.index===-1 && index===linked) {updatePlatforms();restartArticles()}
+function newReport(term) {
+  return {term,platform:'WEB',order:'DESC',values:[],list:null}
+}
+function pause() {
+  active?.control?.abort()
+  active?.list?.control.abort()
+  if (active?.list?.loading) {
+    active.list.loading=false
+    active.list.interrupted=true
   }
 }
-
-function choose(index) {
-  view?.control.abort()
-  list?.control.abort()
-  if (state.terms.length===1) index=-1
-  const key = index
-  if (!state.daily.has(key)) state.daily.set(key, Array(state.days.length).fill(undefined))
-  view = {index, values:state.daily.get(key), control:new AbortController()}
-  if (selected()?.count===0) view.values.fill(0)
-  if (selected()?.count===null) view.values.fill('withheld')
-  list=null
+function choose(report) {
+  if (!report) return
+  if (report!==active) pause()
+  active=report
+  renderCards()
+  if (!report.data) return
+  report.control?.abort()
+  report.control=new AbortController()
+  $('order').value=report.order
   renderResults()
-  if (selected()) {
-    restartArticles()
-    if (selected().count) fetchDays(view)
+  if (!report.list) restartArticles()
+  else if (report.list.interrupted) loadArticles()
+  if (selected().count && report.values.includes(undefined)) fetchDays(report)
+}
+$('reports').onclick=e=>{
+  const button=e.target.closest('button[data-index]')
+  if (!button) return
+  const report=reports[Number(button.dataset.index)]
+  if (report!==active) choose(report)
+  if (report.error && !working) retryReport()
+  else if (report.data && window.innerWidth<781) {
+    $('report').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
   }
 }
-async function fetchDays(active) {
-  const {signal} = active.control
-  const pending = active.values.flatMap((v,i)=>v===undefined||v==='failed'?[i]:[])
-  const next = async () => {
+
+// Only fresh submissions shift the cutoff. Changing the term list preserves
+// the reports, their loaded links and the original cutoff.
+function search(force=false) {
+  const period=$('period').value
+  const refresh=force || sameSearch() || period!==searchPeriod
+  const keep=refresh?[]:reports
+  const next=draft.map(term=>keep.find(r=>r.term===term && r.data) || newReport(term))
+  scan?.abort()
+  const retained=next.includes(active)
+  reports=next
+  searchPeriod=period
+  if (retained) {
+    renderCards()
+    renderResults()
+  } else choose(reports[0])
+  hint()
+  loadSummaries()
+}
+async function loadSummaries(canRestart=true) {
+  scan?.abort()
+  scan=new AbortController()
+  const {signal}=scan
+  let anchor=reports.find(r=>r.data)?.data.id
+  working=true
+  renderCards()
+  hint()
+  for (const r of reports) {
+    if (r.data || r.error) continue
+    try {
+      const data=await api('search',{terms:[r.term],period:searchPeriod,anchor},signal)
+      if (signal.aborted) return
+      anchor??=data.id
+      r.data=data
+      r.values=Array(data.days.length).fill(data.summary.count===0?0:data.summary.count===null?'withheld':undefined)
+      if (r===active) choose(r)
+    } catch (e) {
+      if (signal.aborted) return
+      if (canRestart && anchor && e.message==='expired') {
+        // Re-run all cards together instead of mixing two cutoffs.
+        const terms=reports.map(item=>item.term)
+        const index=reports.indexOf(active)
+        pause()
+        reports=terms.map(newReport)
+        active=reports[index]
+        return loadSummaries(false)
+      }
+      r.error=e.message
+    }
+    renderCards()
+  }
+  working=false
+  renderCards()
+  hint()
+}
+function retryReport() {
+  if (!active?.error || working) return
+  active.error=null
+  loadSummaries()
+}
+$('notice').onclick=e=>{if(e.target.closest('.retry'))retryReport()}
+
+async function fetchDays(report) {
+  const {signal}=report.control
+  const pending=report.values.flatMap((v,i)=>v===undefined?[i]:[])
+  const next=async()=>{
     while (pending.length && !signal.aborted) {
-      const day = pending.shift()
+      const day=pending.shift()
       try {
-        const {count} = await api('count',{id:state.id,index:active.index,day},signal)
+        const {count}=await api('count',{id:report.data.id,day},signal)
         if (signal.aborted) return
-        active.values[day] = count
+        report.values[day]=count
       } catch (e) {
         if (signal.aborted) return
-        active.values[day]='failed'
-        active.error=e.message
+        report.values[day]='failed'
+        report.dailyError=e.message
         if (['expired','credentials','busy','network'].includes(e.message)) {
-          for (const rest of pending.splice(0)) active.values[rest]='failed'
+          for (const rest of pending.splice(0)) report.values[rest]='failed'
         }
       }
       draw()
@@ -269,121 +318,100 @@ async function fetchDays(active) {
 }
 
 function renderResults() {
-  const {days,asOf} = state
-  $('dates').textContent = date(days[0].date)+' – '+date(days.at(-1).date,true)
-  $('updated').textContent = t('updated')+' '+time(asOf)
-  $('today').textContent = state.period==='previous'?'':t('until')+' '+time(asOf)
-  $('overlap').hidden=state.terms.length===1
-  $('filter').innerHTML = ['all',...state.terms].map((_,i)=>`<option value="${i-1}">${esc(termName(i-1))}</option>`).join('')
-  $('filter').value=String(view.index)
+  if (!active?.data) return
+  const {days,asOf}=active.data
+  const i=reports.indexOf(active)
+  $('report').style.setProperty('--term-color',colors[i])
+  $('activeTerm').innerHTML=dot(i)+esc(active.term)
+  $('mentionsHeading').textContent=t('articles')+' · '+active.term
+  $('dates').textContent=date(days[0].date)+' – '+date(days.at(-1).date,true)
+  $('updated').textContent=t('updated')+' '+time(asOf)
+  $('today').textContent=searchPeriod==='previous'?'':t('until')+' '+time(asOf)
   const result=selected()
-  $('total').textContent=result ? amount(result.count) : '—'
+  $('total').textContent=amount(result.count)
   updatePlatforms()
-  $('bars').innerHTML = !result ? '—' : !result.count ? '<p>'+t(result.count===null?'small':'noSources')+'</p>' :
+  $('bars').innerHTML=!result.count?'<p>'+t(result.count===null?'small':'noSources')+'</p>':
     result.sources.slice(0,6).map(([key,n])=>{
-      const pct = n===null?0:n*100/result.sources[0][1]
-      const color = channelColors[key] || '#686080'
+      const pct=n===null?0:n*100/result.sources[0][1]
+      const color=channelColors[key] || '#686080'
       return `<button class="bar" type="button" data-source="${esc(key)}" style="--source:${color}" title="${t('platform')}">
         <span class="symbol">${icon(key,20)}</span><span class="name">${esc(channel(key))}</span>
         <span class="track">${n===null?'':`<span style="width:${pct}%"></span>`}</span>
         <strong>${printAmount(n)}</strong>
       </button>`
     }).join('')
-  renderBreakdown()
   renderWarnings()
   draw()
   renderArticles()
 }
 
-function renderBreakdown() {
-  $('breakdown').innerHTML = state.terms.map((term,i)=>
-    `<button data-index="${i}" aria-pressed="${view.index===i}" style="--ink:${colors[i]}" ${!state.counts[i]?'disabled':''}>
-      ${dot(i)}<span>${esc(term)}</span><b>${state.counts[i]?printAmount(state.counts[i].count):state.counts[i]===null?'—':'…'}</b></button>`
-  ).join('')
-}
 function renderWarnings() {
-  const error = state.failures.values().next().value || view.error
-  const pending = stats().includes(undefined) || view.values.includes(undefined)
-  $('warning').hidden = !error
+  const error=active.dailyError
+  $('warning').hidden=!error
   $('warning').className=error?'error':''
-  $('warning').innerHTML = error ? t('incomplete')+' '+retry(error):''
-  $('allSources').disabled=$('sourceInfo').disabled=!selected() || state.counts.includes(undefined)
-  $('dailyTable').disabled=$('dailyInfo').disabled=!selected() || view.values.includes(undefined)
-  $('export').disabled = pending || !selected()
+  $('warning').innerHTML=error?t('incomplete')+' '+retry(error):''
+  $('dailyTable').disabled=$('dailyInfo').disabled=$('export').disabled=active.values.includes(undefined)
 }
-$('warning').onclick = e => {
+$('warning').onclick=e=>{
   if (!e.target.closest('.retry')) return
-  if (view.error==='expired' || [...state.failures.values()].includes('expired')) return $('search').requestSubmit()
-  if (state.failures.size) fetchTerms(scan.signal)
-  if (view.error) choose(view.index)
-}
-$('filter').onchange = e=> choose(Number(e.target.value))
-$('breakdown').onclick = e=>{
-  const button=e.target.closest('button')
-  if (!button) return
-  const idx=Number(button.dataset.index)
-  choose(view.index===idx?-1:idx)
+  if (active.dailyError==='expired') return search(true)
+  active.dailyError=null
+  active.values=active.values.map(v=>v==='failed'?undefined:v)
+  choose(active)
 }
 function draw() {
-  if (!state || !view) return
-  if (!selected()?.count) {
-    $('plot').innerHTML='<p>'+(selected()?t(selected().count===null?'small':'noData'):'—')+'</p>'
+  if (!active?.data) return
+  const unavailable=!active.values.includes(undefined) && !active.values.some(value=>Number.isFinite(value) && value>0)
+  if (!selected().count || unavailable) {
+    const message=selected().count===null?'small':selected().count===0?'noData':'noDaily'
+    $('plot').innerHTML='<p>'+esc(t(message))+'</p>'
     $('plot').onpointermove=$('plot').onpointerleave=null
     return
   }
-  timeline($('plot'),state,view.values,termColor(view.index),{t,num,date,lang})
+  timeline($('plot'),active.data,active.values,colors[reports.indexOf(active)],{t,num,date,lang})
 }
 new ResizeObserver(draw).observe($('plot'))
 
 const linkTypes=new Set(['WEB','FACEBOOK','INSTAGRAM','TWITTER','TIKTOK','YOUTUBE','REDDIT','BLUESKY','THREADS','COMMENT','FORUM'])
 function updatePlatforms() {
-  const sources=selected()?.sources || []
-  const termIndex=linkIndex()
-  $('linkTerm').parentElement.hidden=state.terms.length===1 || view.index!==-1
-  $('linkTerm').setAttribute('aria-label',t('forTerm'))
-  $('linkTerm').innerHTML=state.terms.map((term,i)=>`<option value="${i}">${esc(t('forTerm')+' '+term)}</option>`).join('')
-  $('linkTerm').value=String(termIndex)
-  const choices=sources.map(([k])=>k)
-  if (!choices.includes(platform)) platform=choices.includes('WEB')?'WEB':choices.find(k=>linkTypes.has(k))||choices[0]||'WEB'
+  const choices=selected().sources.map(([k])=>k)
+  if(!choices.includes(active.platform)) active.platform=choices.includes('WEB')?'WEB':choices.find(k=>linkTypes.has(k))||choices[0]||'WEB'
   $('platform').innerHTML=choices.map(k=>`<option value="${esc(k)}">${esc(channel(k))}</option>`).join('')
-  $('platform').value=platform
+  $('platform').value=active.platform
   $('platform').disabled=!choices.length
   $('platform').setAttribute('aria-label',t('platform'))
-  $('webCount').textContent=linkData()?amount(channelCount()):'—'
-  $('order').disabled=!channelCount() || !linkTypes.has(platform)
-  $('listNote').textContent=t(platform==='WEB'?'webNote':'linksOnly')
+  $('webCount').textContent=amount(channelCount())
+  $('order').disabled=!channelCount() || !linkTypes.has(active.platform)
+  $('listNote').textContent=t(active.platform==='WEB'?'webNote':'linksOnly')
 }
 function browse(type,scroll) {
-  platform=type
-  if (view.index===-1 && state.terms.length>1 && !channelCount()) {
-    const first=state.counts.findIndex(r=>r && valueFor(r,type))
-    if (first!==-1) linked=first
-  }
+  active.platform=type
   updatePlatforms()
   restartArticles()
   if (scroll) $('mentions').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 }
 $('platform').onchange=e=>browse(e.target.value,false)
-$('linkTerm').onchange=e=>{linked=Number(e.target.value);updatePlatforms();restartArticles()}
 $('bars').onclick=e=>{
   const button=e.target.closest('[data-source]')
   if (button) browse(button.dataset.source,true)
 }
 function restartArticles() {
-  list?.control.abort()
-  list={rows:[],seen:new Set(),more:!!channelCount() && linkTypes.has(platform),control:new AbortController()}
-  if (list.more) loadArticles()
+  active.list?.control.abort()
+  active.list={rows:[],seen:new Set(),more:!!channelCount() && linkTypes.has(active.platform),control:new AbortController()}
+  if (active.list.more) loadArticles()
   else renderArticles()
 }
 async function loadArticles() {
+  const {list,data,order,platform}=active
   if (list.loading) return
+  list.control=new AbortController()
   const {signal}=list.control
+  list.interrupted=false
   list.loading=true
   list.error=null
   renderArticles()
   try {
-    const {rows,after,capped}=await api('articles',{id:state.id,index:linkIndex(),
-      order:$('order').value,platform,after:list.after,access:linkData().access},signal)
+    const {rows,after,capped}=await api('articles',{id:data.id,order,platform,after:list.after},signal)
     if (signal.aborted) return
     for (const row of rows) {
       if (!list.seen.has(row.url)) list.rows.push(row)
@@ -421,7 +449,7 @@ function embed(row) {
 $('articles').onclick=event=>{
   const button=event.target.closest('[data-preview]')
   if (!button) return
-  const row=list.rows[Number(button.dataset.preview)]
+  const row=active.list.rows[Number(button.dataset.preview)]
   const url=embed(row)
   if(!url) return
   modal(channel(row.type)+' · '+date(row.day),`<p>${t('previewNote')}</p>
@@ -441,6 +469,7 @@ function linkLabel(a) {
   return t('link')+' · '+a.domain
 }
 function renderArticles() {
+  const {list,term,platform}=active
   $('pager').innerHTML=''
   $('articles').innerHTML=''
   if (!list) return
@@ -451,16 +480,14 @@ function renderArticles() {
       const preview=embed(a)?`<button class="link previewBtn" data-preview="${i}">${t('preview')}</button>`:''
       return `<tr>
         <td><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer"><span>${title}</span>${icon('external',16)}</a>${preview}</td>
-        <td>${esc(a.domain)}</td><td><div class="tags">${a.matches.map(i=>badge(i,state.terms[i])).join('') || '—'}</div></td>
+        <td>${esc(a.domain)}</td><td><div class="tags">${a.matches.length?badge(reports.indexOf(active),term):'—'}</div></td>
         <td><time datetime="${a.day}">${date(a.day,true)}</time></td>
       </tr>`
     }).join('')
     $('articles').innerHTML=`<table><thead><tr>${headings}</tr></thead><tbody>${rows}</tbody></table>`
   }
   let message=''
-  if (linkData()===undefined) message=loading('loadingArticles')
-  else if (linkData()===null) message=t('incomplete')
-  else if (list.error) message=retry(list.error)
+  if (list.error) message=retry(list.error)
   else if (list.loading) message=loading('loadingArticles')
   else if (list.more) message='<button class="outline" id="more">'+t('more')+'</button>'
   else if (list.capped) message=t('capped')
@@ -471,10 +498,10 @@ function renderArticles() {
 }
 $('pager').onclick=event=>{
   if (!event.target.closest('button')) return
-  if (['expired','cursor'].includes(list.error)) $('search').requestSubmit()
+  if (['expired','cursor'].includes(active.list.error)) search(true)
   else loadArticles()
 }
-$('order').onchange=restartArticles
+$('order').onchange=()=>{active.order=$('order').value;restartArticles()}
 
 function modal(title, html) {
   $('modalHeading').textContent=title
@@ -497,8 +524,8 @@ function caption(daily) {
     'Za ovaj je odabir pronađeno manje od pet objava. Poveznice nisu prikazane.'
   ])
   if (!count) return localized([
-    'No records matched the selected terms. The feed may omit some coverage.',
-    'Za odabrane pojmove nema rezultata. Neke objave možda nisu obuhvaćene pretragom.'
+    'No records matched this term. The feed may omit some coverage.',
+    'Za ovaj pojam nema rezultata. Neke objave možda nisu obuhvaćene pretragom.'
   ])
   const records = count===1?'record':'records'
   if (daily) {
@@ -512,31 +539,41 @@ function caption(daily) {
     'Stupci prikazuju zaokružene brojeve objava za do šest najzastupljenijih vrsta medija. Ukupan broj objava iznosi oko '+num(count)+', a broj zastupljenih vrsta medija iznosi '+num(sources.length)+'.'
   ])
 }
+const head=arr=>'<tr>'+arr.map(s=>'<th>'+esc(s)+'</th>').join('')+'</tr>'
+const row=arr=>'<tr>'+arr.map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>'
+function tableMarkup(headings,cells) {
+  return `<div class="scroll"><table><thead>${headings}</thead><tbody>${cells}</tbody></table></div>`
+}
 function showTable(daily) {
-  const head = arr=>'<tr>'+arr.map(s=>'<th>'+esc(s)+'</th>').join('')+'</tr>'
-  const row = arr=>'<tr>'+arr.map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>'
-  const headings = daily ? head([t('day'),termName(view.index)]) :
-    head([t('channel'),...stats().map((_,i)=>termName(i-1))])
-  const cells = daily ? state.days.map((d,i)=>row([
-    d.date+(state.period!=='previous' && i===state.days.length-1?' · '+t('today'):''),
-    dailyLabel(view.values[i])
-  ])).join('') :
-    sourceKeys().map(key=>row([channel(key),...stats().map(r=>r?amount(valueFor(r,key)):'—')])).join('')+
-    row([t('mentions'),...stats().map(r=>r?amount(r.count):'—')])
-  const notes = daily?state.guides.map(g=>'<p>'+esc(g.date+' · '+g.platform+' · '+g[lang])+'</p>').join(''):''
+  const {term,data,values}=active
+  const headings=head([t(daily?'day':'channel'),term])
+  const cells=daily ? data.days.map((d,i)=>row([
+    d.date+(data.period!=='previous' && i===data.days.length-1?' · '+t('today'):''),
+    dailyLabel(values[i])
+  ])).join('') : selected().sources.map(([key,n])=>row([channel(key),amount(n)])).join('')+
+    row([t('mentions'),amount(selected().count)])
+  const notes=daily?data.guides.map(g=>'<p>'+esc(g.date+' · '+g.platform+' · '+g[lang])+'</p>').join(''):''
   modal(t(daily?'volume':'sources'),`
-    <p><b>${esc(termName(view.index))}</b> · ${esc(caption(daily))}</p>
-    <div class="scroll"><table><thead>${headings}</thead><tbody>${cells}</tbody></table></div>
+    <p><b>${esc(term)}</b> · ${esc(caption(daily))}</p>
+    ${tableMarkup(headings,cells)}
     ${notes}
-    <p class="meta">MediaScope · ${esc(t('rounded'))} · ${state.days[0].date} – ${state.days.at(-1).date} · Europe/Zagreb<br>${t('updated')} ${state.asOf}</p>`)
+    <p class="meta">MediaScope · ${esc(t('rounded'))} · ${data.days[0].date} – ${data.days.at(-1).date} · Europe/Zagreb<br>${t('updated')} ${data.asOf}</p>`)
 }
 $('dailyInfo').onclick=$('dailyTable').onclick=()=>showTable(true)
 $('sourceInfo').onclick=$('allSources').onclick=()=>showTable(false)
-function sourceKeys() {
-  return [...new Set(stats().flatMap(r=>r?.sources.map(([key])=>key) || []))]
-}
 function valueFor(result,key) {
-  return result.sources.find(([k])=>k===key)?.[1] ?? (result.sources.some(([k])=>k===key)?null:0)
+  const source=result.sources.find(([k])=>k===key)
+  return source?source[1]:0
+}
+$('compare').onclick=()=>{
+  const keys=new Set(reports.flatMap(r=>r.data?.summary.sources.map(([key])=>key) || []))
+  const headings=head([t('channel'),...reports.map(r=>r.term)])
+  const cells=[...keys].map(key=>row([channel(key),...reports.map(r=>r.data?amount(valueFor(r.data.summary,key)):'—')])).join('')+
+    row([t('mentions'),...reports.map(r=>r.data?amount(r.data.summary.count):'—')])
+  const missing=reports.some(r=>r.error)?'<p>'+t('incomplete')+'</p>':''
+  const {days,asOf}=reports.find(r=>r.data).data
+  const windowLabel=date(days[0].date,true)+' – '+date(days.at(-1).date,true)+' · '+t('updated')+' '+date(asOf,true)+' '+time(asOf)+' · Europe/Zagreb'
+  modal(t('summary'),'<p>'+t('compareNote')+'</p><p class="meta">'+esc(windowLabel)+'</p>'+missing+tableMarkup(headings,cells)+'<p class="meta">'+esc(t('rounded'))+'</p>')
 }
 
 function csvCell(value) {
@@ -544,22 +581,21 @@ function csvCell(value) {
   return '"'+(/^[=+@\-\t\r]/.test(text)?"'":'')+text.replaceAll('"','""')+'"'
 }
 $('export').onclick=()=>{
-  const rows=[['source','as_of_utc','from_utc','to_utc','zone','terms','scope','term','measure','channel','date','count','guide_en','guide_hr']]
-  const prefix=['MediaScope · rounded to 5',state.asOf,state.from,state.to,'Europe/Zagreb',state.terms.join(' | ')]
-  const scope=i=>i<0?['union','']:['term',state.terms[i]]
-  stats().forEach((result,j)=>{
-    rows.push([...prefix,...scope(j-1),'total','','',result?(result.count??'<5'):'PENDING-DATA','',''])
-    for(const key of sourceKeys()) rows.push([...prefix,...scope(j-1),'channel',key,'',result?(valueFor(result,key)??'<5'):'PENDING-DATA','',''])
-  })
-  state.days.forEach(({date},i)=>{
-    const guides=state.guides.filter(g=>g.date===date)
-    rows.push([...prefix,...scope(view.index),'daily','',date,view.values[i]==='failed'?'PENDING-DATA':view.values[i]==='withheld'?'WITHHELD':view.values[i]??'<5',
+  const {term,data,values}=active
+  const rows=[['source','as_of_utc','from_utc','to_utc','zone','term','measure','channel','date','count','guide_en','guide_hr']]
+  const prefix=['MediaScope · rounded to 5',data.asOf,data.from,data.to,'Europe/Zagreb',term]
+  for(const [key,n] of selected().sources)
+    rows.push([...prefix,'channel',key,'',n??'<5','',''])
+  rows.push([...prefix,'total','','',selected().count??'<5','',''])
+  data.days.forEach(({date},i)=>{
+    const guides=data.guides.filter(g=>g.date===date)
+    rows.push([...prefix,'daily','',date,values[i]==='failed'?'PENDING-DATA':values[i]==='withheld'?'WITHHELD':values[i]??'<5',
       ...['en','hr'].map(l=>guides.map(g=>g.platform+' '+g[l]).join(' | '))])
   })
   const blob=new Blob(['\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})
   const a=document.createElement('a')
   a.href=URL.createObjectURL(blob)
-  a.download='MediaScope-'+state.days[0].date+'-'+state.days.at(-1).date+'.csv'
+  a.download='MediaScope-'+term.replace(/[^\p{L}\p{N}-]/gu,'_')+'-'+data.days[0].date+'-'+data.days.at(-1).date+'.csv'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }

@@ -9,7 +9,7 @@ import { windowFor, queryFor, totals, summary, projectRow, guidesIn, rounded, fo
 import { apiRequest, throttle } from './api.mjs'
 
 const now=Date.parse('2026-03-30T12:20:30.750Z')
-const search={...windowFor('10',now),terms:['Čakovec','Novi Zagreb']}
+const search={...windowFor('10',now),terms:['Čakovec']}
 const env={MEDIA_TOKEN:'test-only-secret',MEDIA_ENDPOINT:'https://example.org/api/',
   MEDIA_EXCLUDE:'sourcename,secondname',SESSION_KEY:randomBytes(32).toString('base64')}
 const example={id:'fixture',type:'instagram',url:'https://www.instagram.com/p/TEST/?utm_source=abc',
@@ -39,15 +39,16 @@ test('Zagreb days are adjacent including DST and leap February',()=>{
   assert.throws(()=>windowFor('365'))
 })
 
-test('quoted union and selected channel use a fixed cutoff',()=>{
-  assert.equal(queryFor(search).mentionFilter.text.must,'"Čakovec" OR "Novi Zagreb"')
-  const post=queryFor(search,1,0,'INSTAGRAM')
+test('one quoted term per query, with a fixed cutoff and optional channel',()=>{
+  assert.equal(queryFor(search).mentionFilter.text.must,'"Čakovec"')
+  const post=queryFor({...search,terms:['Novi Zagreb']},0,'INSTAGRAM')
   assert.equal(post.mentionFilter.text.must,'"Novi Zagreb"')
   assert.deepEqual(post.mentionFilter.mentionType,{any:['INSTAGRAM']})
   assert.equal(post.feedTime.to,search.asOf)
   assert.equal(post.publishedTime.to,search.days[0].to)
-  assert.throws(()=>queryFor(search,2))
-  assert.throws(()=>queryFor(search,0,-1))
+  assert.throws(()=>queryFor({...search,terms:['Zagreb','Novi Zagreb']}))
+  assert.throws(()=>queryFor(search,-1))
+  assert.throws(()=>queryFor(search,10))
 })
 
 test('rounding, missing records, suppressed positives and real zero stay distinct',()=>{
@@ -64,7 +65,9 @@ test('rounding, missing records, suppressed positives and real zero stay distinc
 
 test('projection keeps only direct post links, day, tags, platform and host',()=>{
   const item=projectRow(example,search,'INSTAGRAM',blocked)
-  assert.deepEqual(item,{type:'INSTAGRAM',domain:'instagram.com',url:'https://www.instagram.com/p/TEST/',day:'2026-03-30',matches:[0,1]})
+  assert.deepEqual(item,{type:'INSTAGRAM',domain:'instagram.com',url:'https://www.instagram.com/p/TEST/',day:'2026-03-30',matches:[0]})
+  assert.deepEqual(projectRow(example,{...search,terms:['Novi Zagreb']},'INSTAGRAM',blocked).matches,[0])
+  assert.deepEqual(projectRow(example,{...search,terms:['Zadar']},'INSTAGRAM',blocked).matches,[])
   for(const url of ['javascript:alert(1)','https://example.org:pass@example.org','https://instagram.com/user/',
     'https://instagram.com.fake.net/p/abc','https://instagram.com/p/abc/?token=x','https://instagram.com/p/sourcename/']) {
     assert.equal(projectRow({...example,url},search,'INSTAGRAM',blocked),null)
@@ -73,9 +76,66 @@ test('projection keeps only direct post links, day, tags, platform and host',()=
   assert.equal(projectRow({...example,insertTime:1},search,'INSTAGRAM',blocked),null)
 })
 
-test('server protects search and paging state and refuses mixed or small link scopes',async()=>{
+function browser(post) {
   const origin='https://app.example'
   const headers={'content-type':'application/json','x-mediascope':'1',origin}
+  return async(path,input,options={})=>{
+    const request=new Request(origin+'/api/'+path,{method:'POST',
+      headers:{...headers,...options},body:JSON.stringify(input)})
+    const response=await apiRequest(request,env,'',post)
+    if (response.headers.has('set-cookie')) headers.cookie=response.headers.get('set-cookie').split(';')[0]
+    return response
+  }
+}
+
+test('overlapping terms have separate scopes and share only their date window',async t=>{
+  let time=now
+  t.mock.method(Date,'now',()=>time)
+  const calls=[]
+  const api=browser(async (_,method,body)=>{
+    calls.push(body.query)
+    const term=body.query.mentionFilter.text.must
+    if (method==='count') {
+      if (term==='"Zagreb"') return {count:40,typeToCount:{WEB:20,INSTAGRAM:20}}
+      if (term==='"Novi Zagreb"') return {count:11,typeToCount:{WEB:10,INSTAGRAM:1}}
+      throw Error('invalid')
+    }
+    return {mentions:[{...example,type:'WEB',url:'https://example.net/article'}],scrollToken:'upstream-cursor'}
+  })
+  const first=await (await api('search',{terms:['Zagreb'],period:'10'})).json()
+  time+=120000
+  const second=await (await api('search',{terms:['Novi  Zagreb'],period:'10',anchor:first.id})).json()
+  assert.deepEqual(first.terms,['Zagreb'])
+  assert.deepEqual(second.terms,['Novi Zagreb'])
+  assert.deepEqual(first.summary,{count:40,sources:[['INSTAGRAM',20],['WEB',20]]})
+  assert.deepEqual(second.summary,{count:10,sources:[['WEB',10],['INSTAGRAM',null]]})
+  assert.equal('all' in first,false)
+  assert.equal('all' in second,false)
+  assert.notEqual(first.id,second.id)
+  assert.equal(first.asOf,second.asOf)
+  assert.deepEqual(first.days,second.days)
+  const day=async id=>(await api('count',{id,day:0})).json()
+  assert.deepEqual(await day(first.id),{count:40})
+  assert.deepEqual(await day(second.id),{count:10})
+  assert.deepEqual(calls.map(q=>q.mentionFilter.text.must),['"Zagreb"','"Novi Zagreb"','"Zagreb"','"Novi Zagreb"'])
+  assert.ok(calls.every(q=>q.feedTime.to===first.asOf))
+  const page={platform:'WEB',order:'DESC'}
+  const a=await (await api('articles',{...page,id:first.id})).json()
+  const b=await (await api('articles',{...page,id:second.id})).json()
+  assert.deepEqual(a.rows,b.rows)
+  assert.deepEqual(b.rows[0].matches,[0])
+  assert.equal((await api('articles',{...page,id:second.id,platform:'INSTAGRAM'})).status,400)
+  assert.equal((await api('articles',{...page,id:second.id,after:a.after})).status,410)
+  assert.equal(calls.length,6)
+  assert.deepEqual(calls.slice(-2).map(q=>q.mentionFilter.text.must),['"Zagreb"','"Novi Zagreb"'])
+  const other=await (await api('search',{period:'10',terms:['Zagreb']})).json()
+  assert.notEqual(other.asOf,first.asOf)
+  time+=30*60*1000
+  assert.equal((await api('count',{id:second.id,day:0})).status,410)
+  assert.equal((await api('search',{terms:['Zagreb'],period:'10',anchor:first.id})).status,410)
+})
+
+test('server protects browser and paging state and refuses mixed or small link scopes',async()=>{
   let calls=0
   const post=async (_,method,body)=>{
     calls++
@@ -83,28 +143,57 @@ test('server protects search and paging state and refuses mixed or small link sc
     assert.equal(body.query.mentionFilter.text.must,'"Čakovec"')
     return {mentions:[{...example,insertTime:Date.now()/1000-60}],scrollToken:'upstream-cursor'}
   }
-  const api=async(path,input,options={})=>apiRequest(new Request(origin+'/api/'+path,{method:'POST',
-    headers:{...headers,...options},body:JSON.stringify(input)}),env,'',post)
+  const api=browser(post)
   const form={terms:search.terms,period:'10'}
   assert.equal((await api('search',form,{origin:'https://other.example'})).status,403)
-  assert.equal((await api('search',{...form,terms:['SourceName']})).status,400)
+  for(const terms of [[],['Zagreb','Split'],['Zagreb','Zagreb'],['SourceName'],'unexpected']) {
+    assert.equal((await api('search',{...form,terms})).status,400)
+  }
   assert.equal(calls,0)
   const start=await api('search',form)
   assert.match(start.headers.get('set-cookie'),/HttpOnly; SameSite=Strict; Path=.*Secure/)
-  headers.cookie=start.headers.get('set-cookie').split(';')[0]
   const {id}=await start.json()
-  assert.equal((await api('count',{id,index:0},{cookie:''})).status,410)
-  const single=await (await api('count',{id,index:0})).json()
-  const scope={index:0,order:'DESC',id,platform:'INSTAGRAM',access:single.access}
+  assert.equal((await api('search',{...form,period:'30',anchor:id})).status,400)
+  assert.equal((await api('search',{...form,anchor:id},{cookie:''})).status,410)
+  assert.equal((await api('count',{id,day:0},{cookie:''})).status,410)
+  for(const day of [undefined,null,'0',-1,10,0.5]) assert.equal((await api('count',{id,day})).status,400)
+  assert.equal((await api('count',{id,day:1,index:-1})).status,400)
+  const scope={order:'DESC',id,platform:'INSTAGRAM'}
   assert.equal((await api('articles',{...scope,index:-1,access:null})).status,400)
   assert.equal((await api('articles',{...scope,index:1})).status,400)
   assert.equal((await api('articles',{...scope,platform:'FACEBOOK'})).status,400)
+  assert.equal(calls,1)
   const page=await (await api('articles',scope)).json()
   assert.deepEqual(page.rows[0].matches,[0])
   assert.doesNotMatch(JSON.stringify(page),/upstream-cursor|test-only-secret|hidden|Novi Zagreb|fixture/i)
   assert.ok(page.after)
   assert.equal((await api('articles',{...scope,after:page.after,order:'ASC'})).status,410)
-  assert.equal((await api('count',{id:'corrupt',index:0})).status,410)
+  assert.equal((await api('count',{id:'corrupt',day:0})).status,410)
+  let after=page.after
+  for (let i=2;i<=5;i++) {
+    const next=await (await api('articles',{...scope,after})).json()
+    assert.equal(next.capped,i===5)
+    after=next.after
+  }
+  assert.equal(after,null)
+})
+
+test('withheld periods do not reveal dates, even when another term qualifies',async()=>{
+  let calls=0
+  const api=browser(async (_,method,body)=>{
+    calls++
+    assert.equal(method,'count')
+    return body.query.mentionFilter.text.must==='"Small"'
+      ? {count:3,typeToCount:{WEB:3}}
+      : {count:7,typeToCount:{WEB:3,INSTAGRAM:4}}
+  })
+  const first=await (await api('search',{terms:['Small'],period:'10'})).json()
+  const second=await (await api('search',{terms:['Larger'],period:'10',anchor:first.id})).json()
+  assert.equal(first.summary.count,null)
+  assert.equal((await api('count',{id:first.id,day:0})).status,400)
+  assert.equal(calls,2)
+  assert.equal((await api('count',{id:second.id,day:0})).status,200)
+  assert.equal(calls,3)
 })
 
 test('global request limit is shared and recovers with time',async()=>{

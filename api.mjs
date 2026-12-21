@@ -69,35 +69,45 @@ async function upstream(env,method,body) {
   throw Error(body.scrollToken?'cursor':'upstream')
 }
 
-const eligible = data=>data.sources.filter(([,n])=>n!=null).map(([k])=>k)
+// Separate ticket purpose rejects continuations from the old multi-term API.
+const searchPurpose='single-search'
+const requestFields={
+  '/api/search':['terms','period','anchor'],
+  '/api/count':['id','day'],
+  '/api/articles':['id','order','platform','after']
+}
 
 async function execute(route,input,session,blocked,post,diary) {
+  if (!input || typeof input!=='object' || Array.isArray(input) ||
+      Object.keys(input).some(k=>!requestFields[route].includes(k))) throw Error('invalid')
   if (route==='/api/search') {
-    const at=Date.now()
+    // Added terms share only the original window and expiry. Each request
+    // establishes its own counts, eligible channels and independent cursor.
+    const anchor=input.anchor==null ? null : await session.read(input.anchor,searchPurpose)
+    if (anchor && anchor.period!==input.period) throw Error('period')
+    const at=anchor?.at ?? Date.now()
     const search=makeSearch(input.terms,input.period,at,blocked)
-    const all=summary(await post('count',{query:queryFor(search)}))
+    const result=summary(await post('count',{query:queryFor(search)}))
     const guides=guidesIn(diary,search.days).filter(g=>!blocked(JSON.stringify(g)))
-    const key={at,terms:search.terms,period:search.period,channels:eligible(all)}
-    const id=await session.seal(key,'search')
-    return {id,...search,all,guides}
+    const channels=result.sources.filter(([,n])=>n!=null).map(([k])=>k)
+    const id=await session.seal({at,terms:search.terms,period:search.period,channels,
+      allowDays:result.count!==null},searchPurpose)
+    return {id,...search,summary:result,guides}
   }
-  const key=await session.read(input.id,'search')
+  const key=await session.read(input.id,searchPurpose)
   const search=makeSearch(key.terms,key.period,key.at,blocked)
-  const {index,order,platform}=input
-  if (!Number.isInteger(index)) throw Error('invalid')
   if (route==='/api/count') {
-    const query=queryFor(search,index,input.day)
-    const data=summary(await post('count',{query}))
-    if (input.day!=null) return {count:data.count}
-    data.access=await session.seal({at:key.at,index,channels:eligible(data)},input.id)
-    return data
+    if (!key.allowDays) throw Error('small')
+    if (!Number.isInteger(input.day)) throw Error('invalid')
+    const query=queryFor(search,input.day)
+    const {count}=summary(await post('count',{query}))
+    return {count}
   }
-  if (key.terms.length>1 && index===-1) throw Error('small')
-  const scope=input.access ? await session.read(input.access,input.id) : key
-  if (index!== (scope.index??-1) || !scope.channels.includes(platform)) throw Error('small')
-  const purpose=JSON.stringify([input.id,index,order,platform])
-  const prior=input.after ? await session.read(input.after,purpose) : {page:0}
-  const {rows,cursor}=await pageOfLinks(search,post,{index,order,platform},prior.cursor,blocked)
+  const {order,platform}=input
+  if (!key.channels.includes(platform)) throw Error('small')
+  const purpose=JSON.stringify([input.id,order,platform])
+  const prior=input.after==null ? {page:0} : await session.read(input.after,purpose)
+  const {rows,cursor}=await pageOfLinks(search,post,{order,platform},prior.cursor,blocked)
   const page=prior.page+1
   const after=cursor && page<PAGES ? await session.seal({at:key.at,page,cursor},purpose):null
   return {rows,after,capped:Boolean(cursor && page===PAGES)}
@@ -118,7 +128,7 @@ async function payload(req) {
 export async function apiRequest(req,env,diary='',transport=upstream) {
   const url=new URL(req.url)
   const fail=(status,error)=>Response.json({error},{status,headers})
-  if (!['/api/search','/api/articles','/api/count'].includes(url.pathname) || req.method!=='POST' || url.search)
+  if (!Object.hasOwn(requestFields,url.pathname) || req.method!=='POST' || url.search)
     return fail(404,'invalid')
   if (req.headers.get('Origin')!==url.origin || req.headers.get('Content-Type')!=='application/json' ||
       req.headers.get('X-MediaScope')!=='1') return fail(403,'invalid')

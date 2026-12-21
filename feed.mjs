@@ -43,16 +43,15 @@ export function guidesIn(csv, days) {
   return guides
 }
 
-export function queryFor(search, index = -1, day = null, platform = '') {
-  if (!Number.isInteger(index) || index < -1 || index >= search.terms.length) throw Error('invalid')
+export function queryFor(search, day = null, platform = '') {
+  if (!Array.isArray(search.terms) || search.terms.length !== 1) throw Error('invalid')
   if (day !== null && (!Number.isInteger(day) || !search.days[day])) throw Error('invalid')
-  const terms = index < 0 ? search.terms : [search.terms[index]]
   const {from, to} = day === null ? search : search.days[day]
   return {
     publishedTime: {from, to},
     feedTime: {from: '2000-01-01T00:00:00Z', to: search.asOf},
     mentionFilter: {
-      text: {must: terms.map(t => '"' + t + '"').join(' OR ')},
+      text: {must: '"' + search.terms[0] + '"'},
       ...(platform && {mentionType: {any: [platform]}})
     }
   }
@@ -133,6 +132,7 @@ function clean(s) {
   return typeof s === 'string' ? s.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').normalize('NFC').trim():''
 }
 export function projectRow(row,search,type,blocked) {
+  if (search.terms.length!==1) throw Error('invalid')
   if (!Object.hasOwn(platforms,type) || String(row.type).trim().toUpperCase() !== type || row.id==null) return null
   const time=Number(row.insertTime)
   const ms=time>=1e12 ? time : time*1000
@@ -141,11 +141,9 @@ export function projectRow(row,search,type,blocked) {
   if (!url) return null
   const title=clean(row.title)
   const text=[title,clean(row.fullText || row.fullMention || row.mention)].join('\n').toLocaleLowerCase('hr')
-  const matches=[]
-  search.terms.forEach((term,i)=>{
-    const needle=term.toLocaleLowerCase('hr').replace(/[.*+?^\x24{}()|[\]\\]/g,'\\$&')
-    if (new RegExp('(?<![\\p{L}\\p{M}\\p{N}])'+needle+'(?![\\p{L}\\p{M}\\p{N}])','u').test(text)) matches.push(i)
-  })
+  const needle=search.terms[0].toLocaleLowerCase('hr').replace(/[.*+?^\x24{}()|[\]\\]/g,'\\$&')
+  const literal=new RegExp('(?<![\\p{L}\\p{M}\\p{N}])'+needle+'(?![\\p{L}\\p{M}\\p{N}])','u')
+  const matches=literal.test(text)?[0]:[]
   // Original links only for social content. Never copy a caption, username,
   // account metrics, raw ID, exact posting time or source body to the client.
   return {type,domain:url.hostname.replace(/^www\./i,''),url:url.href,
@@ -154,9 +152,9 @@ export function projectRow(row,search,type,blocked) {
 
 export const PAGE=15
 export const PAGES=5
-export async function pageOfLinks(search,post,{index,order,platform},after,blocked) {
+export async function pageOfLinks(search,post,{order,platform},after,blocked) {
   if (!['ASC','DESC'].includes(order) || !Object.hasOwn(platforms,platform)) throw Error('invalid')
-  const query=queryFor(search,index,null,platform)
+  const query=queryFor(search,null,platform)
   const body={query,paged:{count:PAGE,sorted:{property:'PUBLISHED_TIME',direction:order}},
     includeFullText:true,...(after && {scrollToken:after})}
   const {mentions,scrollToken}=await post('scroll',body)
@@ -165,7 +163,6 @@ export async function pageOfLinks(search,post,{index,order,platform},after,block
   for (const row of mentions) {
     const record=projectRow(row,search,platform,blocked)
     if (!record || seen.has(record.url)) continue
-    if (index!==-1) record.matches=record.matches.filter(i=>i===index)
     seen.add(record.url)
     rows.push(record)
   }
@@ -182,6 +179,8 @@ export function forbidden(env) {
 }
 
 export function makeSearch(terms,period,now,blocked) {
+  // Check before normalization so duplicate inputs cannot create a mixed request.
+  if (!Array.isArray(terms) || terms.length!==1) throw Error('invalid')
   const normalized=cleanTerms(terms)
   if (normalized.some(blocked)) throw Error('invalid')
   return {terms:normalized,...windowFor(period,now)}

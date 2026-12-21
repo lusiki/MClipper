@@ -1,30 +1,39 @@
 export const copy = {
   live:['Media search','Pretraga medija'], ideas:['Try a search','Isprobajte pretragu'],
   publicNote:['Search Croatian web, social and broadcast coverage. Links lead to the original sites.','Pretražujte hrvatske portale, društvene mreže i emisije. Poveznice vode na izvorne stranice.'],
-  forTerm:['Links for','Poveznice za'],
+  byTerm:['Results by term','Rezultati po pojmu'],
+  compare:['Compare channels','Usporedi vrste medija'],
+  independent:['Select a term to see its daily chart, channels and original posts. Each term is counted separately.','Odaberite pojam za prikaz objava po danima i vrstama medija te poveznica na izvornike. Objave se broje zasebno za svaki pojam.'],
+  top:['Top channel','Najzastupljenija vrsta medija'],
+  smallCard:['Links withheld','Poveznice nisu prikazane'],
+  noDaily:['No daily count is large enough to plot. Open the table for daily values and gaps.','Nijedan dnevni broj nije dovoljno velik za prikaz. U tablici provjerite podatke po danima i praznine.'],
+  refreshing:['Loading results…','Učitavam rezultate…'],
+  refresh:['Refresh','Osvježi'],
+  summary:['Mentions by term and channel','Broj objava po pojmu i vrsti medija'],
+  compareNote:['Each column shows the results for one term. A record matching two terms appears once in each column.','Svaki stupac prikazuje rezultate za jedan pojam. Ako objava sadrži dva tražena pojma, broji se jednom u svakom od ta dva stupca.'],
   platform:['Browse mentions by channel','Pregled objava po vrsti medija'],
   link:['Open original','Otvori izvornu objavu'], post:['Open post','Otvori objavu'],
   preview:['Preview','Pregled'], previewNote:['This preview loads from the original platform. If the post is unavailable, try the original link.','Pregled se učitava s izvorne platforme. Ako objava nije dostupna, otvorite izvornu poveznicu.'],
   linksOnly:['Links and previews connect to the original platform. Some links require sign-in or lead to the parent discussion.','Poveznice i pregledi povezuju vas s izvornom platformom. Pojedine poveznice zahtijevaju prijavu ili vode na raspravu u kojoj je objavljen komentar.'],
-  webNote:['Select a term and channel to browse original links. Article labels come from the link address.','Odaberite pojam i vrstu medija za pregled poveznica. Oznake članaka preuzete su iz adresa poveznica.'],
+  webNote:['Choose a channel to see other posts for this term. Article labels come from the link address.','Odaberite vrstu medija za pregled drugih objava za ovaj pojam. Oznake članaka preuzete su iz adresa poveznica.'],
   small:['Fewer than five matches. Individual links are hidden for this selection.','Pronađeno je manje od pet objava. Poveznice za ovaj odabir nisu prikazane.'],
   capped:['Preview limit reached. Narrow the search to see other results.','Dosegnuto je ograničenje pregleda. Suzite pretragu za druge rezultate.'],
   noPlatform:['This channel has counts only. Choose a web or social channel for links.','Za ovaj su izvor dostupni samo ukupni brojevi. Za poveznice odaberite portale ili društvenu mrežu.'],
   rounded:['Zero stays 0. Counts of 1–4 appear as <5. Larger counts are rounded to the nearest five.','Nulu prikazujemo kao 0, a od jedne do četiri objave kao <5. Veće brojeve zaokružujemo na najbliži višekratnik broja pet.'],
   title: ['Media overview','Pregled medija'],
-  subtitle: ['Track up to 10 terms across media channels. Use one or two words per term.','Pratite do 10 pojmova u medijima. Svaki pojam može imati jednu ili dvije riječi.'],
+  subtitle: ['See separate results for up to 10 terms. Use one or two words per term.','Pratite do 10 pojmova zasebno. Svaki pojam može imati jednu ili dvije riječi.'],
   help: ['How it works','Kako pretraživati'],
   ten: ['Last 10 days','Zadnjih 10 dana'], thirty: ['Last 30 days','Zadnjih 30 dana'],
   previous: ['Previous month','Prošli mjesec'], period: ['Date range','Razdoblje'],
-  export: ['Export CSV','Preuzmi CSV'], search: ['Search','Pretraži'], sources: ['Media channels','Vrste medija'],
+  export: ['Export term CSV','CSV za pojam'], search: ['Search','Pretraži'], sources: ['Media channels','Vrste medija'],
   volume: ['Mentions over time','Spominjanja po danima'], mentions: ['Total mentions','Ukupno spominjanja'],
   table: ['Table','Tablica'], articles: ['Mentions','Objave'], clear: ['Clear all terms','Ukloni sve pojmove'],
-  add: ['Add a term…','Dodajte pojam…'], remove: ['Remove','Ukloni'], all: ['All terms','Svi pojmovi'],
-  filter: ['Filter all results by term','Filtriraj sve rezultate po pojmu'], viewAll: ['View all','Prikaži sve'],
+  add: ['Add a term…','Dodajte pojam…'], remove: ['Remove','Ukloni'],
+  viewAll: ['View all','Prikaži sve'],
   order: ['Mention order','Redoslijed objava'], newest: ['Newest first','Od najnovijih'], oldest: ['Oldest first','Od najstarijih'],
   close: ['Close','Zatvori'], updated: ['Updated','Ažurirano'], retry: ['Try again','Pokušaj ponovno'],
   channel: ['Channel','Vrsta medija'], day: ['Day','Dan'], today: ['Today so far','Danas do sada'],
-  publisher: ['Source','Izvor'], headline: ['Original','Izvorna objava'], terms: ['Terms','Pojmovi'], published: ['Date','Datum'],
+  publisher: ['Source','Izvor'], headline: ['Original','Izvorna objava'], terms: ['Term','Pojam'], published: ['Date','Datum'],
   more: ['Load more mentions','Učitaj još objava'], noTitle: ['Untitled article','Članak bez naslova'], noLink: ['No public link','Nema javne poveznice'],
   edit: ['Press Enter or use commas to add terms. Select Search to update the results.','Za dodavanje pojma pritisnite Enter ili upišite zarez. Za nove rezultate odaberite Pretraži.'],
   empty: ['Enter at least one search term.','Unesite barem jedan pojam.'],
@@ -44,27 +53,25 @@ export const copy = {
   noSources: ['No channels with matches','Nema spominjanja ni u jednoj vrsti medija'],
   incomplete: ['Some counts are unavailable. A dash means missing data.','Dio podataka nije dostupan. Crtica označava podatak koji nedostaje.'],
   changed: ['The feed can change between requests.','Podaci se mogu promijeniti između dva upita.'],
-  dailySum: ['Daily sum','Zbroj po danima'], periodCount: ['Period total','Ukupno za razdoblje'],
-  overlap: ['One record can match several terms. The combined total counts it once.','Jedna objava može sadržavati više pojmova. U ukupnom broju računamo je samo jednom.'],
-  owner: ['For your own use. CSV includes all terms, channel totals and the daily series on screen.','Samo za osobnu upotrebu. CSV sadrži sve pojmove, broj objava po vrsti medija i prikazani niz dnevnih podataka.'],
+  owner: ['The CSV contains the selected term, its count, channel breakdown and daily series.','CSV sadrži odabrani pojam, ukupan broj objava za taj pojam te podatke po vrstama medija i danima.'],
   until: ['Today through','Danas do'],
   coverage: ['Croatian media · Europe/Zagreb','Hrvatski mediji · Europe/Zagreb'],
   data: ['Search results','Rezultati pretrage'], captions: ['About these counts','O podacima'],
   usage: [
-    ['Adding terms','Type a word or a two-word phrase, then press Enter. You can paste a comma-separated list or one term per line. Click a term in the search bar to edit it. Select Search to refresh the results.'],
+    ['Adding terms','Type a word or a two-word phrase, then press Enter. You can paste a comma-separated list or one term per line. Click a term in the search bar to edit it. Select Search to apply changes.'],
     ['Unos pojmova','Upišite riječ ili izraz od dvije riječi pa pritisnite Enter. Možete zalijepiti i popis u kojem su pojmovi odvojeni zarezima ili je svaki u zasebnom retku. Klikom na pojam možete ga urediti. Za nove rezultate odaberite Pretraži.']
   ],
   method: [
-    ['What counts as a mention?','Each term is sent as a quoted phrase to the search index. Its index handles punctuation and spelling variants. A matching record counts once, even if a term repeats. The combined total counts a record once across all terms, so the individual counts can add up to more. Select a term below the chart to filter the dashboard.'],
-    ['Što je jedno spominjanje?','Svaki se pojam pretražuje kao izraz u navodnicima. Način obrade pravopisnih inačica i interpunkcije ovisi o indeksu pretraživanja. Svaka se objava broji jednom, čak i kad se pojam ponavlja. Ako se u istoj objavi pojavljuje više traženih pojmova, u ukupnom je broju računamo samo jednom. Zato zbroj rezultata po pojmovima može biti veći od ukupnog broja objava. Odaberite pojam ispod grafikona za prikaz njegovih rezultata.']
+    ['What counts as a mention?','Each term runs as its own quoted search. A record counts once for each term it matches, even if a word repeats. Select a result card to see that term’s chart and links. Adding a term keeps the same cutoff for the current search. Select Refresh for a fresh cutoff.'],
+    ['Što je jedno spominjanje?','Svaki se pojam pretražuje zasebno, kao izraz u navodnicima. Za svaki traženi pojam objava se broji jednom, čak i ako se riječ ponavlja. Odaberite karticu pojma za prikaz grafikona i poveznica. Kad dodate pojam, za sve pojmove vrijedi isti trenutak presjeka podataka. Za novi presjek odaberite Osvježi.']
   ],
   scope: [
     ['Coverage and dates','The feed covers a selection of Croatian media. Some outlets, posts and late arrivals may be missing. Articles, social posts, comments and broadcasts are different types of records. The last 10 or 30 days include today up to the search time in Zagreb. Previous month covers the full calendar month. The service filters by publication date. Its record time may differ from the publisher’s timestamp.'],
     ['Obuhvat i datumi','Pretraga obuhvaća odabrane hrvatske medije. Pojedini izvori i objave mogu nedostajati ili stići naknadno. Članci, objave na društvenim mrežama, komentari i emisije različite su vrste zapisa. Zadnjih 10 ili 30 dana uključuje današnji dan do trenutka pretrage prema zagrebačkom vremenu. Prošli mjesec obuhvaća cijeli prethodni kalendarski mjesec. Usluga filtrira rezultate prema datumu objave. Zabilježeno vrijeme može se razlikovati od vremena koje navodi izvor.']
   ],
   privacy: [
-    ['Links and exports','Select a channel bar or use the menu above the links. Search terms shown beside a link were found literally in the indexed title or text. The list shows up to five pages per channel and omits missing links and repeats. Opening an original or preview connects to an external site. CSV files contain only aggregate data and your terms.'],
-    ['Poveznice i preuzimanje','Kliknite na traku grafikona ili odaberite vrstu medija na izborniku iznad poveznica. Oznake uz poveznicu prikazuju pojmove u istom obliku kao u naslovu ili tekstu. Popis sadrži do pet stranica po vrsti medija, bez ponovljenih ili nedostupnih poveznica. Otvaranje izvornika ili pregleda povezuje vas s drugom stranicom. CSV sadrži samo zbirne podatke i vaše pojmove.']
+    ['Links and exports','Select a channel bar or use the menu above the links. Search terms shown beside a link were found literally in the indexed title or text. The list shows up to five pages per channel and omits missing links and repeats. Opening an original or preview connects to an external site. The CSV contains the selected term and its counts.'],
+    ['Poveznice i preuzimanje','Kliknite na traku grafikona ili odaberite vrstu medija na izborniku iznad poveznica. Oznake uz poveznicu prikazuju pojmove u istom obliku kao u naslovu ili tekstu. Popis sadrži do pet stranica po vrsti medija. Zapise bez poveznice i ponovljene poveznice preskačemo. Otvaranje izvornika ili pregleda povezuje vas s drugom stranicom. CSV sadrži odabrani pojam i broj objava za taj pojam.']
   ]
 }
 
