@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+*.local.mjs
+.openai/
+dist/
+out/
+*.log
+*.csv
+*.tar.gz
+*.zip
+.DS_Store
+Thumbs.db

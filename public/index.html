@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>MediaScope</title>
+  <link rel="icon" href="/logo.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div class="wordmark"><img width="35" height="35" alt="" src="/logo.svg">MediaScope</div>
+      <span class="status" id="status"><i></i><span data-copy="live"></span></span>
+      <button id="help" class="quiet"><span data-icon="help"></span><span data-copy="help"></span></button>
+      <div class="languages"><button id="en" lang="en">EN</button><button id="hr" lang="hr">HR</button></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="wave" aria-hidden="true"></div>
+    <div class="heading">
+      <div>
+        <h1 data-copy="title"></h1>
+        <p data-copy="subtitle"></p>
+      </div>
+    </div>
+    <form id="search" novalidate>
+      <div class="query">
+        <div id="entry">
+          <div id="chips"></div>
+          <input type="text" id="term" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="hint">
+        </div>
+        <span id="counter"></span>
+        <button id="clear" type="button" class="icon" data-icon="clear"></button>
+      </div>
+      <div class="actions">
+        <label class="period select">
+          <span data-icon="calendar"></span>
+          <select id="period">
+            <option value="10" data-copy="ten"></option>
+            <option value="30" data-copy="thirty"></option>
+            <option value="previous" data-copy="previous"></option>
+          </select>
+          <span data-icon="down"></span>
+        </label>
+        <button class="primary" type="submit" id="go"><span data-icon="search"></span><span data-copy="search"></span></button>
+      </div>
+    </form>
+    <div id="hint" role="status" hidden></div>
+    <div id="notice" role="status" hidden></div>
+    <section id="welcome" class="welcome" hidden>
+      <h2 data-copy="ideas"></h2>
+      <div id="examples"></div>
+      <p class="fine" data-copy="publicNote"></p>
+    </section>
+    <section id="results" hidden>
+      <div class="tools">
+        <label class="select filter">
+          <span data-icon="filter"></span><select id="filter"></select><span data-icon="down"></span>
+        </label>
+        <span id="dates"></span>
+        <span id="updated"></span>
+        <button class="outline" id="export"><span data-icon="download"></span><span data-copy="export"></span></button>
+      </div>
+      <div id="warning" role="status" hidden></div>
+      <div class="panels">
+        <article class="card volume">
+          <div class="row">
+            <h2 data-copy="volume"></h2>
+            <button class="icon" id="dailyInfo" data-icon="info"></button>
+            <button class="quiet detail" id="dailyTable"><span data-icon="table"></span><span data-copy="table"></span></button>
+          </div>
+          <div class="stats"><strong id="total"></strong><span data-copy="mentions"></span><span id="today"></span></div>
+          <div id="plot"></div>
+          <div id="breakdown"></div>
+          <p class="fine" data-copy="rounded"></p>
+          <p class="fine" id="overlap" data-copy="overlap"></p>
+        </article>
+        <article class="card channels">
+          <div class="row">
+            <h2 data-copy="sources"></h2>
+            <button class="icon" id="sourceInfo" data-icon="info"></button>
+            <button class="link detail" id="allSources"><span data-copy="viewAll"></span></button>
+          </div>
+          <div id="bars"></div>
+        </article>
+      </div>
+      <article class="card stories" id="mentions">
+        <div class="row">
+          <h2 data-copy="articles"></h2>
+          <span id="webCount"></span>
+          <label class="select linkTerms"><select id="linkTerm"></select><span data-icon="down"></span></label>
+          <label class="select platforms">
+            <span data-icon="filter"></span><select id="platform"></select><span data-icon="down"></span>
+          </label>
+          <label class="select sort">
+            <span data-icon="sort"></span>
+            <select id="order"><option value="DESC" data-copy="newest"></option><option value="ASC" data-copy="oldest"></option></select>
+            <span data-icon="down"></span>
+          </label>
+        </div>
+        <p class="listNote" id="listNote"></p>
+        <div id="articles"></div>
+        <div id="pager"></div>
+      </article>
+      <footer><span data-copy="coverage"></span><button class="link" data-copy="help" id="footerHelp"></button></footer>
+    </section>
+  </main>
+  <dialog id="modal" aria-labelledby="modalHeading">
+    <div class="row"><h2 id="modalHeading"></h2><button class="icon" id="close" data-icon="x"></button></div>
+    <div id="content"></div>
+  </dialog>
+</body>
+</html>
