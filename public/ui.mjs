@@ -1,13 +1,14 @@
 export const copy = {
-  live:['Media search','Pretraga medija'], ideas:['Try a search','Isprobajte pretragu'],
-  publicNote:['Search Croatian web, social and broadcast coverage. Links lead to the original sites.','Pretražujte hrvatske portale, društvene mreže i emisije. Poveznice vode na izvorne stranice.'],
+  ideas:['Try','Isprobajte'],
+  example:['Enter a word or two-word phrase','Upišite jednu ili dvije riječi'],
+  dailyDetails:['Daily counts and table','Dnevni podaci i tablica'],
+  channelDetails:['All media channels and counts','Sve vrste medija i broj objava'],
+  generic:['Enter a more specific term. Single letters and common words alone are too broad.','Upišite precizniji pojam. Pojedinačna slova i česte riječi sami su po sebi preopćeniti.'],
+  skipped:['Skipped ·','Preskočeno ·'],
   byTerm:['Results by term','Rezultati po pojmu'],
   compare:['Compare channels','Usporedi vrste medija'],
-  independent:['Select a term to see its daily chart, channels and original posts. Each term is counted separately.','Odaberite pojam za prikaz objava po danima i vrstama medija te poveznica na izvornike. Objave se broje zasebno za svaki pojam.'],
-  top:['Top channel','Najzastupljenija vrsta medija'],
-  smallCard:['Links withheld','Poveznice nisu prikazane'],
   noDaily:['No daily count is large enough to plot. Open the table for daily values and gaps.','Nijedan dnevni broj nije dovoljno velik za prikaz. U tablici provjerite podatke po danima i praznine.'],
-  refreshing:['Loading results…','Učitavam rezultate…'],
+  refreshing:['Searching…','Pretražujem…'],
   refresh:['Refresh','Osvježi'],
   summary:['Mentions by term and channel','Broj objava po pojmu i vrsti medija'],
   compareNote:['Each column shows the results for one term. A record matching two terms appears once in each column.','Svaki stupac prikazuje rezultate za jedan pojam. Ako objava sadrži dva tražena pojma, broji se jednom u svakom od ta dva stupca.'],
@@ -15,13 +16,13 @@ export const copy = {
   link:['Open original','Otvori izvornu objavu'], post:['Open post','Otvori objavu'],
   preview:['Preview','Pregled'], previewNote:['This preview loads from the original platform. If the post is unavailable, try the original link.','Pregled se učitava s izvorne platforme. Ako objava nije dostupna, otvorite izvornu poveznicu.'],
   linksOnly:['Links and previews connect to the original platform. Some links require sign-in or lead to the parent discussion.','Poveznice i pregledi povezuju vas s izvornom platformom. Pojedine poveznice zahtijevaju prijavu ili vode na raspravu u kojoj je objavljen komentar.'],
-  webNote:['Choose a channel to see other posts for this term. Article labels come from the link address.','Odaberite vrstu medija za pregled drugih objava za ovaj pojam. Oznake članaka preuzete su iz adresa poveznica.'],
+  webNote:['Article labels come from their web addresses.','Oznake članaka preuzete su iz mrežnih adresa.'],
   small:['Fewer than five matches. Individual links are hidden for this selection.','Pronađeno je manje od pet objava. Poveznice za ovaj odabir nisu prikazane.'],
   capped:['Preview limit reached. Narrow the search to see other results.','Dosegnuto je ograničenje pregleda. Suzite pretragu za druge rezultate.'],
   noPlatform:['This channel has counts only. Choose a web or social channel for links.','Za ovaj su izvor dostupni samo ukupni brojevi. Za poveznice odaberite portale ili društvenu mrežu.'],
   rounded:['Zero stays 0. Counts of 1–4 appear as <5. Larger counts are rounded to the nearest five.','Nulu prikazujemo kao 0, a od jedne do četiri objave kao <5. Veće brojeve zaokružujemo na najbliži višekratnik broja pet.'],
-  title: ['Media overview','Pregled medija'],
-  subtitle: ['See separate results for up to 10 terms. Use one or two words per term.','Pratite do 10 pojmova zasebno. Svaki pojam može imati jednu ili dvije riječi.'],
+  title: ['Search Croatian media','Pretražite hrvatske medije'],
+  subtitle: ['Track up to 10 terms separately across news, social media and broadcasts.','Pratite do 10 pojmova zasebno na portalima, društvenim mrežama, radiju i televiziji.'],
   help: ['How it works','Kako pretraživati'],
   ten: ['Last 10 days','Zadnjih 10 dana'], thirty: ['Last 30 days','Zadnjih 30 dana'],
   previous: ['Previous month','Prošli mjesec'], period: ['Date range','Razdoblje'],
@@ -35,7 +36,8 @@ export const copy = {
   channel: ['Channel','Vrsta medija'], day: ['Day','Dan'], today: ['Today so far','Danas do sada'],
   publisher: ['Source','Izvor'], headline: ['Original','Izvorna objava'], terms: ['Term','Pojam'], published: ['Date','Datum'],
   more: ['Load more mentions','Učitaj još objava'], noTitle: ['Untitled article','Članak bez naslova'], noLink: ['No public link','Nema javne poveznice'],
-  edit: ['Press Enter or use commas to add terms. Select Search to update the results.','Za dodavanje pojma pritisnite Enter ili upišite zarez. Za nove rezultate odaberite Pretraži.'],
+  addHint: ['Press Enter or use a comma to add another term.','Za dodavanje pojma pritisnite Enter ili upišite zarez.'],
+  edit: ['Select Search to update your results.','Za nove rezultate odaberite Pretraži.'],
   empty: ['Enter at least one search term.','Unesite barem jedan pojam.'],
   length: ['Use one or two words per term, up to 100 characters. Separate terms with commas.','Unesite jednu ili dvije riječi po pojmu, do 100 znakova. Pojmove odvojite zarezima.'],
   limit: ['You can search up to 10 distinct terms at once.','Možete pretraživati najviše 10 različitih pojmova odjednom.'],
@@ -43,7 +45,7 @@ export const copy = {
   credentials: ['The feed is unavailable. Please try again later.','Izvor podataka nije dostupan. Pokušajte kasnije.'],
   network: ['Cannot reach the data service. Check your connection and try again.','Nije moguće uspostaviti vezu. Provjerite internetsku vezu pa pokušajte ponovno.'],
   busy: ['Too many requests. Wait a minute and try again.','Previše zahtjeva. Pričekajte minutu pa pokušajte ponovno.'],
-  expired: ['This search has expired. Select Search to refresh it.','Pretraga je istekla. Odaberite Pretraži za nove rezultate.'],
+  expired: ['This search has expired. Select Refresh to run it again.','Pretraga je istekla. Za nove rezultate odaberite Osvježi.'],
   cursor: ['This page is no longer available. Run the search again for fresh links.','Ova stranica više nije dostupna. Ponovite pretragu za nove poveznice.'],
   format: ['The feed returned inconsistent data. Run the search again.','Podaci se ne podudaraju. Ponovite pretragu.'],
   upstream: ['The search could not be completed. Try again shortly.','Pretragu nije bilo moguće dovršiti. Pokušajte za koji trenutak.'],
@@ -58,12 +60,12 @@ export const copy = {
   coverage: ['Croatian media · Europe/Zagreb','Hrvatski mediji · Europe/Zagreb'],
   data: ['Search results','Rezultati pretrage'], captions: ['About these counts','O podacima'],
   usage: [
-    ['Adding terms','Type a word or a two-word phrase, then press Enter. You can paste a comma-separated list or one term per line. Click a term in the search bar to edit it. Select Search to apply changes.'],
-    ['Unos pojmova','Upišite riječ ili izraz od dvije riječi pa pritisnite Enter. Možete zalijepiti i popis u kojem su pojmovi odvojeni zarezima ili je svaki u zasebnom retku. Klikom na pojam možete ga urediti. Za nove rezultate odaberite Pretraži.']
+    ['Adding terms','Type a word or a two-word phrase, then press Enter. You can paste a comma-separated list or one term per line. We skip terms made up entirely of single letters or words on our list of common Croatian and English words. Phrases like “u Zagrebu” stay intact. Write initials without dots, as in AI. Click a term in the search bar to edit it. Select Search to apply changes.'],
+    ['Unos pojmova','Upišite riječ ili izraz od dvije riječi pa pritisnite Enter. Možete zalijepiti i popis u kojem su pojmovi odvojeni zarezima ili je svaki u zasebnom retku. Preskačemo pojmove sastavljene samo od pojedinačnih slova ili riječi s popisa čestih hrvatskih i engleskih riječi. Izraz „u Zagrebu” pretražujemo u cijelosti. Kratice poput AI upišite bez točaka. Klikom na pojam možete ga urediti. Za nove rezultate odaberite Pretraži.']
   ],
   method: [
-    ['What counts as a mention?','Each term runs as its own quoted search. A record counts once for each term it matches, even if a word repeats. Select a result card to see that term’s chart and links. Adding a term keeps the same cutoff for the current search. Select Refresh for a fresh cutoff.'],
-    ['Što je jedno spominjanje?','Svaki se pojam pretražuje zasebno, kao izraz u navodnicima. Za svaki traženi pojam objava se broji jednom, čak i ako se riječ ponavlja. Odaberite karticu pojma za prikaz grafikona i poveznica. Kad dodate pojam, za sve pojmove vrijedi isti trenutak presjeka podataka. Za novi presjek odaberite Osvježi.']
+    ['What counts as a mention?','Each term runs as its own quoted search. A record counts once for each term it matches, even if a word repeats. Select a term to see that term’s chart and links. Adding a term keeps the same cutoff for the current search. Select Refresh for a fresh cutoff.'],
+    ['Što je jedno spominjanje?','Svaki se pojam pretražuje zasebno, kao izraz u navodnicima. Objavu brojimo jednom za svaki traženi pojam koji sadrži, čak i ako se pojam ponavlja. Odaberite pojam za prikaz grafikona i poveznica. Kad dodate pojam, za sve pojmove vrijedi isti trenutak presjeka podataka. Za novi presjek odaberite Osvježi.']
   ],
   scope: [
     ['Coverage and dates','The feed covers a selection of Croatian media. Some outlets, posts and late arrivals may be missing. Articles, social posts, comments and broadcasts are different types of records. The last 10 or 30 days include today up to the search time in Zagreb. Previous month covers the full calendar month. The service filters by publication date. Its record time may differ from the publisher’s timestamp.'],
@@ -107,6 +109,4 @@ const shapes = {
 export function icon(name, size = 18) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes[name] ?? shapes.COMMENT}</svg>`
 }
-export const colors = ['#6748e9','#009b88','#e18220','#d94991','#3078d4','#a34ac3','#ba4b32','#658331','#186879','#76634e']
-export const channelColors = {WEB:'#4279ed', COMMENT:'#12a690', RADIO:'#8e55dd', INSTAGRAM:'#e15493', YOUTUBE:'#ed414e', FACEBOOK:'#2878e9', PRINT:'#df882b', TV:'#36779a', TWITTER:'#252535'}
 export const esc = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')

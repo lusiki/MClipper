@@ -27,10 +27,10 @@ export function timeline(el, result, values, color, {t, num, date, lang}) {
   const top = 12, bottom = h-30, left = 13+num(tick*steps).length*6.7, right = w-25
   const x = i=>left+(right-left)*i/(n-1)
   const y = v=>bottom-(bottom-top)*v/(steps*tick)
-  let svg = `<defs><linearGradient id="wash" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="${color}" stop-opacity=".21"/><stop offset="100%" stop-color="${color}" stop-opacity=".012"/></linearGradient></defs>`
+  let svg = `<defs><linearGradient id="wash" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="${color}" stop-opacity=".10"/><stop offset="100%" stop-color="${color}" stop-opacity=".012"/></linearGradient></defs>`
   for (let j=0; j<=steps; j++) {
     const at = y(j*tick)
-    svg += `<path d="M${left} ${at}H${right}" stroke="#e4e6f0" ${j?'stroke-dasharray="3 4"':''}/><text x="${left-12}" y="${at+4}" text-anchor="end">${num(j*tick)}</text>`
+    svg += `<path d="M${left} ${at}H${right}" stroke="#e5e6eb" ${j?'stroke-dasharray="3 4"':''}/><text x="${left-12}" y="${at+4}" text-anchor="end">${num(j*tick)}</text>`
   }
   const stride = Math.max(1,Math.ceil(54*(n-1)/(right-left)))
   const available = Math.max(2,Math.floor((n-1)/stride)+1)
@@ -46,7 +46,7 @@ export function timeline(el, result, values, color, {t, num, date, lang}) {
     else if (run.length) {
       const path = connect(run)
       svg += `<path d="${path} L${run.at(-1)[0]} ${bottom} H${run[0][0]}Z" fill="url(#wash)"/>
-        <path d="${path}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round"/>`
+        <path d="${path}" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round"/>`
       run = []
     }
   }
@@ -56,7 +56,7 @@ export function timeline(el, result, values, color, {t, num, date, lang}) {
     guides.push(guide)
     if (guide) svg += `<line x1="${x(i)}" y1="${top}" x2="${x(i)}" y2="${bottom}" stroke="#74758c" stroke-dasharray="4 3"><title>${esc(guide)}</title></line>`
     if (Number.isFinite(values[i])) {
-      svg += `<circle cx="${x(i)}" cy="${y(values[i])}" r="${n>10?2.5:3.8}" fill="white" stroke="${color}" stroke-width="2.2"/>`
+      svg += `<circle cx="${x(i)}" cy="${y(values[i])}" r="${n>10?2.4:3}" fill="${color}" stroke="white" stroke-width="1"/>`
     }
   })
   const info = i => date(days[i].date) + (i===n-1 && result.period!=='previous' ? ' · '+t('today') : '')

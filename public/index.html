@@ -12,27 +12,24 @@
 <body>
   <header>
     <div class="wrap top">
-      <div class="wordmark"><img width="35" height="35" alt="" src="/logo.svg">MediaScope</div>
-      <span class="status" id="status"><i></i><span data-copy="live"></span></span>
+      <div class="wordmark"><img width="30" height="30" alt="" src="/logo.svg">MediaScope</div>
       <button id="help" class="quiet"><span data-icon="help"></span><span data-copy="help"></span></button>
       <div class="languages"><button id="en" lang="en">EN</button><button id="hr" lang="hr">HR</button></div>
     </div>
   </header>
   <main class="wrap">
-    <div id="wave" aria-hidden="true"></div>
     <div class="heading">
-      <div>
-        <h1 data-copy="title"></h1>
-        <p data-copy="subtitle"></p>
-      </div>
+      <h1 data-copy="title"></h1>
+      <p data-copy="subtitle"></p>
     </div>
     <form id="search" novalidate>
       <div class="query">
+        <span class="lens" data-icon="search"></span>
         <div id="entry">
           <div id="chips"></div>
           <input type="text" id="term" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="hint">
         </div>
-        <span id="counter"></span>
+        <span id="counter" aria-live="polite"></span>
         <button id="clear" type="button" class="icon" data-icon="clear"></button>
       </div>
       <div class="actions">
@@ -45,69 +42,66 @@
           </select>
           <span data-icon="down"></span>
         </label>
-        <button class="primary" type="submit" id="go"><span data-icon="search"></span><span data-copy="search"></span></button>
+        <button class="primary" type="submit" id="go"><span data-copy="search"></span></button>
       </div>
     </form>
     <div id="hint" role="status" hidden></div>
-    <div id="notice" role="status" hidden></div>
     <section id="welcome" class="welcome" hidden>
       <h2 data-copy="ideas"></h2>
       <div id="examples"></div>
-      <p class="fine" data-copy="publicNote"></p>
     </section>
     <section id="results" hidden>
-      <div class="resultHead">
-        <h2 id="resultsTitle" data-copy="byTerm"></h2>
-        <button class="link" id="compare"><span data-icon="table"></span><span data-copy="compare"></span></button>
-      </div>
-      <div id="reports" role="group" aria-labelledby="resultsTitle"></div>
-      <p class="fine" id="independent" data-copy="independent"></p>
-      <section id="report" aria-labelledby="activeTerm" hidden>
-      <div class="tools">
-        <h2 id="activeTerm"></h2>
-        <span id="dates"></span>
-        <span id="updated"></span>
-        <button class="outline" id="export"><span data-icon="download"></span><span data-copy="export"></span></button>
-      </div>
-      <div id="warning" role="status" hidden></div>
-      <div class="panels">
-        <article class="card volume">
-          <div class="row">
-            <h2 data-copy="volume"></h2>
-            <button class="icon" id="dailyInfo" data-icon="info"></button>
-            <button class="quiet detail" id="dailyTable"><span data-icon="table"></span><span data-copy="table"></span></button>
-          </div>
-          <div class="stats"><strong id="total"></strong><span data-copy="mentions"></span><span id="today"></span></div>
-          <div id="plot"></div>
-
-          <p class="fine" data-copy="rounded"></p>
-        </article>
-        <article class="card channels">
-          <div class="row">
-            <h2 data-copy="sources"></h2>
-            <button class="icon" id="sourceInfo" data-icon="info"></button>
-            <button class="link detail" id="allSources"><span data-copy="viewAll"></span></button>
-          </div>
-          <div id="bars"></div>
-        </article>
-      </div>
-      <article class="card stories" id="mentions">
-        <div class="row">
-          <h2 id="mentionsHeading"></h2>
-          <span id="webCount"></span>
-          <label class="select platforms">
-            <span data-icon="filter"></span><select id="platform"></select><span data-icon="down"></span>
-          </label>
-          <label class="select sort">
-            <span data-icon="sort"></span>
-            <select id="order"><option value="DESC" data-copy="newest"></option><option value="ASC" data-copy="oldest"></option></select>
-            <span data-icon="down"></span>
-          </label>
+      <div id="selector">
+        <div class="resultHead">
+          <h2 id="resultsTitle" data-copy="byTerm"></h2>
+          <button class="link" id="compare"><span data-icon="table"></span><span data-copy="compare"></span></button>
         </div>
-        <p class="listNote" id="listNote"></p>
-        <div id="articles"></div>
-        <div id="pager"></div>
-      </article>
+        <div id="reports" role="group" aria-labelledby="resultsTitle"></div>
+      </div>
+      <div id="notice" role="status" hidden></div>
+      <section id="report" aria-labelledby="activeTerm" hidden>
+        <div class="tools">
+          <h2 id="activeTerm"></h2>
+          <span id="dates"></span>
+          <span id="updated"></span>
+          <button class="outline" id="export"><span data-icon="download"></span><span data-copy="export"></span></button>
+        </div>
+        <div id="warning" role="status" hidden></div>
+        <div class="panels">
+          <article class="card volume">
+            <div class="row">
+              <h2 data-copy="volume"></h2>
+              <button class="quiet detail" id="dailyTable"><span data-icon="table"></span><span data-copy="table"></span></button>
+            </div>
+            <div class="stats"><strong id="total"></strong><span data-copy="mentions"></span><span id="today"></span></div>
+            <div id="plot"></div>
+          </article>
+          <article class="card channels">
+            <div class="row">
+              <h2 data-copy="sources"></h2>
+              <button class="link detail" id="allSources"><span data-copy="viewAll"></span></button>
+            </div>
+            <div id="bars"></div>
+          </article>
+        </div>
+        <p class="fine" data-copy="rounded"></p>
+        <article class="card stories" id="mentions">
+          <div class="row">
+            <h2 id="mentionsHeading"></h2>
+            <span id="webCount"></span>
+            <label class="select platforms">
+              <span data-icon="filter"></span><select id="platform"></select><span data-icon="down"></span>
+            </label>
+            <label class="select sort">
+              <span data-icon="sort"></span>
+              <select id="order"><option value="DESC" data-copy="newest"></option><option value="ASC" data-copy="oldest"></option></select>
+              <span data-icon="down"></span>
+            </label>
+          </div>
+          <p class="listNote" id="listNote"></p>
+          <div id="articles"></div>
+          <div id="pager"></div>
+        </article>
       </section>
       <footer><span data-copy="coverage"></span><button class="link" data-copy="help" id="footerHelp"></button></footer>
     </section>

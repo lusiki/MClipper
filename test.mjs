@@ -24,6 +24,18 @@ test('terms normalize accented text and spaces, deduplicate, and enforce limits'
   for(const terms of [[],['a b c'],[''],['a" OR'],['test*'],['#'],['a'.repeat(101)]]) assert.throws(()=>cleanTerms(terms))
 })
 
+test('single letters and filler-only terms are rejected without rewriting specific searches',()=>{
+  for (const term of ['a','E',' i ','O','u','X','č','c\u030c','I\u0307','#a','o.','a i','I-O',
+    'Je','na','ŠTO','i za','DA SE','the','AND','of the','in-the','@THE','ＴＨＥ']) {
+    assert.throws(()=>cleanTerms([term]),{message:'generic'},term)
+  }
+  assert.throws(()=>cleanTerms(['Zagreb','i','Split']),{message:'generic'})
+  for (const term of ['EU','AI','TV','HRT','HR','HDZ','SAD','US','UK','UN','IT','ai','A1','1','2026',
+    'u Zagrebu','Formula 1','A liga','The Beatles','Čakovec','#Zagreb','Theatre','Istra']) {
+    assert.deepEqual(cleanTerms([term]),[term])
+  }
+})
+
 test('Zagreb days are adjacent including DST and leap February',()=>{
   assert.equal(search.days.length,10)
   assert.equal(search.from,'2026-03-20T23:00:00Z')
@@ -87,6 +99,25 @@ function browser(post) {
     return response
   }
 }
+
+test('API rejects generic terms before any feed request, including added terms',async()=>{
+  const calls=[]
+  const api=browser(async (_,method,body)=>{
+    calls.push(body.query.mentionFilter.text.must)
+    return {count:0}
+  })
+  const run=(term,anchor)=>api('search',{terms:[term],period:'10',anchor})
+  const first=await (await run('u Zagrebu')).json()
+  assert.ok(first.id)
+  for (const term of ['a','I','o.','u i','je','The','of the']) {
+    for (const anchor of [undefined,first.id]) {
+      const response=await run(term,anchor)
+      assert.equal(response.status,400)
+      assert.deepEqual(await response.json(),{error:'generic'})
+    }
+  }
+  assert.deepEqual(calls,['"u Zagrebu"'])
+})
 
 test('overlapping terms have separate scopes and share only their date window',async t=>{
   let time=now

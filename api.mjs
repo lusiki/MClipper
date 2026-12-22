@@ -4,7 +4,7 @@ const MAX_AGE = 30*60*1000
 const encoder = new TextEncoder()
 const from64 = str => Uint8Array.from(atob(str),ch=>ch.charCodeAt(0))
 const as64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)))
-const known = new Set(['empty','length','invalid','limit','period','format','busy','credentials',
+const known = new Set(['empty','length','invalid','generic','limit','period','format','busy','credentials',
   'upstream','network','expired','cursor','small'])
 
 export const headers = {
