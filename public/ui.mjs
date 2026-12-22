@@ -24,7 +24,8 @@ export const copy = {
   title: 'Pretražite hrvatske medije',
   subtitle: 'Pratite do 10 pojmova zasebno na portalima, društvenim mrežama, radiju i televiziji.',
   help: 'Kako pretraživati',
-  ten: 'Zadnjih 10 dana', thirty: 'Zadnjih 30 dana',
+  one: 'Danas (1 dan)', five: 'Zadnjih 5 dana', ten: 'Zadnjih 10 dana',
+  thirty: 'Zadnjih 30 dana', threeMonths: 'Zadnja 3 mjeseca',
   previous: 'Prošli mjesec', period: 'Razdoblje',
   export: 'CSV za pojam', search: 'Pretraži', sources: 'Vrste medija',
   volume: 'Spominjanja po danima', mentions: 'Ukupno spominjanja',
@@ -61,7 +62,7 @@ export const copy = {
   data: 'Rezultati pretrage', captions: 'O podacima',
   usage: ['Unos pojmova','Upišite riječ ili izraz od dvije riječi pa pritisnite Enter. Možete zalijepiti i popis u kojem su pojmovi odvojeni zarezima ili je svaki u zasebnom retku. Preskačemo pojmove sastavljene samo od pojedinačnih slova ili riječi s popisa čestih hrvatskih i engleskih riječi. Izraz „u Zagrebu” pretražujemo u cijelosti. Kratice poput AI upišite bez točaka. Klikom na pojam možete ga urediti. Za nove rezultate odaberite Pretraži.'],
   method: ['Što je jedno spominjanje?','Svaki se pojam pretražuje zasebno, kao izraz u navodnicima. Objavu brojimo jednom za svaki traženi pojam koji sadrži, čak i ako se pojam ponavlja. Odaberite pojam za prikaz grafikona i poveznica. Kad dodate pojam, za sve pojmove vrijedi isti trenutak presjeka podataka. Za nove podatke odaberite Osvježi.'],
-  scope: ['Obuhvat i datumi','Pretraga obuhvaća odabrane hrvatske medije. Pojedini izvori i objave mogu nedostajati ili stići naknadno. Članci, objave na društvenim mrežama, komentari i emisije različite su vrste zapisa. Zadnjih 10 ili 30 dana uključuje današnji dan do trenutka pretrage prema zagrebačkom vremenu. Prošli mjesec obuhvaća cijeli prethodni kalendarski mjesec. Usluga filtrira rezultate prema datumu objave. Zabilježeno vrijeme može se razlikovati od vremena koje navodi izvor.'],
+  scope: ['Obuhvat i datumi','Pretraga obuhvaća odabrane hrvatske medije. Pojedini izvori i objave mogu nedostajati ili stići naknadno. Članci, objave na društvenim mrežama, komentari i emisije različite su vrste zapisa. Za danas prikazujemo objave od ponoći do trenutka pretrage prema zagrebačkom vremenu. U zadnjih 5, 10 ili 30 dana ubraja se i današnji dan. Zadnja 3 mjeseca računaju se prema kalendaru. Primjerice, 22. prosinca prikazujemo objave od 23. rujna do trenutka pretrage. Ako u početnom mjesecu nema odgovarajućeg datuma, razdoblje počinje prvog dana idućeg mjeseca. Prošli mjesec obuhvaća cijeli prethodni kalendarski mjesec. Usluga filtrira rezultate prema datumu objave. Zabilježeno vrijeme može se razlikovati od vremena koje navodi izvor.'],
   privacy: ['Poveznice i preuzimanje','Kliknite na traku grafikona ili odaberite vrstu medija na izborniku iznad poveznica. Oznake uz poveznicu prikazuju pojmove u istom obliku kao u naslovu ili tekstu. Popis sadrži do pet stranica po vrsti medija. Zapise bez poveznice i ponovljene poveznice preskačemo. Otvaranje izvornika ili pregleda povezuje vas s drugom stranicom. CSV sadrži odabrani pojam i broj objava za taj pojam.']
 }
 

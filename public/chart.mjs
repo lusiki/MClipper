@@ -24,8 +24,9 @@ export function timeline(el, result, values, color, {t, num, date, channel}) {
   const unit = 10 ** Math.floor(Math.log10(max/4))
   const tick = Math.max(1, [1,1.25,1.5,2,2.5,3,4,5,6,8,10].map(v=>Math.ceil(v*unit)).find(v=>v*4>=max))
   const steps = max < 4 ? max : 4
-  const top = 12, bottom = h-30, left = 13+num(tick*steps).length*6.7, right = w-25
-  const x = i=>left+(right-left)*i/(n-1)
+  const loaded = values.filter(v=>v!==undefined).length
+  const top = loaded<n ? 42 : 12, bottom = h-30, left = 13+num(tick*steps).length*6.7, right = w-25
+  const x = i=>n===1 ? (left+right)/2 : left+(right-left)*i/(n-1)
   const y = v=>bottom-(bottom-top)*v/(steps*tick)
   let svg = `<defs><linearGradient id="wash" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="${color}" stop-opacity=".10"/><stop offset="100%" stop-color="${color}" stop-opacity=".012"/></linearGradient></defs>`
   for (let j=0; j<=steps; j++) {
@@ -34,14 +35,18 @@ export function timeline(el, result, values, color, {t, num, date, channel}) {
   }
   const stride = Math.max(1,Math.ceil(54*(n-1)/(right-left)))
   const available = Math.max(2,Math.floor((n-1)/stride)+1)
-  const labels = Array.from({length:available}, (_,i)=>Math.round(i*(n-1)/(available-1)))
+  const labels = n===1 ? [0] : Array.from({length:available}, (_,i)=>Math.round(i*(n-1)/(available-1)))
   for (const i of labels) {
     const partial = i===n-1 && result.period!=='previous'
     svg += `<text x="${x(i)}" y="${h-5}" text-anchor="middle" ${partial?'style="font-weight:600;fill:'+color+'"':''}>${date(days[i].date)}</text>`
   }
-  const loaded = values.filter(v=>v!==undefined).length
+  // A single calendar day has one measured value, with no trend to interpolate.
+  if (n===1 && Number.isFinite(values[0])) {
+    const width=Math.min(60,(right-left)/4)
+    svg += `<rect x="${x(0)-width/2}" y="${y(values[0])}" width="${width}" height="${bottom-y(values[0])}" fill="${color}" rx="4"/>`
+  }
   let run = []
-  for (let i=0; i<=n; i++) {
+  for (let i=0; n>1 && i<=n; i++) {
     if (Number.isFinite(values[i])) run.push([x(i),y(values[i])])
     else if (run.length) {
       const path = connect(run)
@@ -50,13 +55,15 @@ export function timeline(el, result, values, color, {t, num, date, channel}) {
       run = []
     }
   }
+  const spacing = (right-left)/Math.max(1,n-1)
+  const radius = n>31 ? Math.min(1.6,spacing*.36) : n>10 ? 2.4 : 3
   const guides = []
   days.forEach((day,i)=>{
     const guide = result.guides.filter(g=>g.date===day.date).map(g=>channel(g.platform)+' · '+g.hr).join(' ')
     guides.push(guide)
     if (guide) svg += `<line x1="${x(i)}" y1="${top}" x2="${x(i)}" y2="${bottom}" stroke="#74758c" stroke-dasharray="4 3"><title>${esc(guide)}</title></line>`
-    if (Number.isFinite(values[i])) {
-      svg += `<circle cx="${x(i)}" cy="${y(values[i])}" r="${n>10?2.4:3}" fill="${color}" stroke="white" stroke-width="1"/>`
+    if (n>1 && Number.isFinite(values[i])) {
+      svg += `<circle cx="${x(i)}" cy="${y(values[i])}" r="${radius}" fill="${color}" stroke="white" stroke-width="${n>31 ? .5 : 1}"/>`
     }
   })
   const info = i => date(days[i].date) + (i===n-1 && result.period!=='previous' ? ' · '+t('today') : '')

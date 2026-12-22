@@ -7,13 +7,21 @@ Pretražite hrvatske portale, društvene mreže te radijske i televizijske emisi
 ## Kako pretraživati
 
 1. Upišite do deset pojmova od jedne ili dvije riječi. Pritisnite Enter nakon svakog pojma, zalijepite popis odvojen zarezima ili odaberite primjer.
-2. Odaberite zadnjih 10 ili 30 dana ili prošli kalendarski mjesec pa pritisnite **Pretraži**. Današnji dan obuhvaća razdoblje do trenutka pretrage prema zagrebačkom vremenu.
+2. Odaberite razdoblje i pritisnite **Pretraži**. Dostupni su današnji dan, zadnjih 5, 10 ili 30 dana, zadnja 3 mjeseca i prošli kalendarski mjesec. Početni je odabir 10 dana.
 3. Odaberite pojam za prikaz broja objava po danima i vrstama medija te poveznica na izvorne objave. Odaberite **Usporedi vrste medija** za prikaz pojmova u zasebnim stupcima.
 4. Kliknite na traku grafikona ili odaberite vrstu medija u odjeljku **Objave**. Otvorite izvornu objavu ili odaberite **Pregled** ako je dostupan.
 5. Kad dodate pojam i pritisnete **Pretraži**, raniji rezultati ostaju vidljivi. Za sve pojmove vrijedi isti trenutak presjeka podataka. Za novi presjek odaberite **Osvježi**. Promjenom razdoblja ili nakon isteka sesije pretraga počinje iznova.
 6. Odaberite **CSV za pojam** za preuzimanje ukupnog broja objava i podataka po vrstama medija i danima. Svaka datoteka sadrži podatke za jedan pojam. Tekstovi, poveznice i podaci o korisničkim računima nisu uključeni.
 
 Aplikacija preskače pojmove koji se sastoje samo od pojedinačnih slova ili riječi s [popisa čestih hrvatskih i engleskih riječi](public/terms.mjs). Kratice poput `AI` upišite bez točaka. Ako upišete `a, Zagreb, i, u Splitu`, aplikacija će pretražiti samo `Zagreb` i `u Splitu`. Svaki valjani izraz ostaje cjelovit.
+
+## Razdoblja pretrage
+
+Dan počinje u ponoć prema zagrebačkom vremenu. **Danas (1 dan)** obuhvaća vrijeme od ponoći do trenutka pretrage. U zadnjih 5, 10 ili 30 dana ubraja se i današnji dan.
+
+**Zadnja 3 mjeseca** računaju se prema kalendaru. Primjerice, ako pretražujete 22. prosinca, razdoblje počinje 23. rujna i uključuje 22. prosinca do trenutka pretrage. Ako u početnom mjesecu nema odgovarajućeg datuma, razdoblje počinje prvog dana idućeg mjeseca. **Prošli mjesec** obuhvaća cijeli prethodni kalendarski mjesec.
+
+Dok se dnevni podaci učitavaju, možete pregledati ukupan broj objava i dostupne poveznice. Za razdoblje od tri mjeseca prvo se učitavaju podaci za najnovije dane. Tablica i CSV dostupni su nakon završetka učitavanja dnevnih podataka.
 
 ## Kako čitati rezultate
 

@@ -7,6 +7,11 @@ const t = key => copy[key] || copy.upstream
 const num = n => n.toLocaleString('hr-HR')
 const format = (stamp, options) => new Date(stamp).toLocaleString('hr-HR', {timeZone:'Europe/Zagreb',...options})
 const date = (stamp, year = false) => format(stamp,{day:'numeric', month:'short', ...(year && {year:'numeric'})})
+function dateRange(days) {
+  const first=days[0].date, last=days.at(-1).date
+  if (days.length===1) return date(first,true)
+  return date(first,first.slice(0,4)!==last.slice(0,4))+' – '+date(last,true)
+}
 const time = stamp => format(stamp,{hour:'2-digit', minute:'2-digit', hourCycle:'h23'})
 const badge = label => `<span class="badge">${esc(label)}</span>`
 const retry = code => `<span>${t(code)}</span> <button class="link retry">${t('retry')}</button>`
@@ -285,7 +290,9 @@ async function loadSummaries(canRestart=true) {
       if (signal.aborted) return
       anchor??=data.id
       r.data=data
-      r.values=Array(data.days.length).fill(data.summary.count===0?0:data.summary.count===null?'withheld':undefined)
+      const total=data.summary.count
+      // Today's summary is already the daily series for a one-day search.
+      r.values=Array(data.days.length).fill(total===null?'withheld':data.days.length===1 || total===0?total:undefined)
       if (r===active) choose(r)
     } catch (e) {
       if (signal.aborted) return
@@ -316,6 +323,7 @@ $('notice').onclick=e=>{if(e.target.closest('.retry'))retryReport()}
 async function fetchDays(report) {
   const {signal}=report.control
   const pending=report.values.flatMap((v,i)=>v===undefined?[i]:[])
+  if (report.data.period==='3m') pending.reverse()
   const next=async()=>{
     while (pending.length && !signal.aborted) {
       const day=pending.shift()
@@ -343,7 +351,7 @@ function renderResults() {
   const {days,asOf}=active.data
   $('activeTerm').textContent=active.term
   $('mentionsHeading').textContent=t('articles')+' · '+active.term
-  $('dates').textContent=date(days[0].date)+' – '+date(days.at(-1).date,true)
+  $('dates').textContent=dateRange(days)
   $('updated').textContent=t('updated')+' '+time(asOf)
   $('today').textContent=searchPeriod==='previous'?'':t('until')+' '+time(asOf)
   const result=selected()
@@ -539,6 +547,7 @@ function caption(daily) {
   const {count, sources} = selected()
   if (count===null) return 'Za ovaj je odabir pronađeno manje od pet objava. Poveznice nisu prikazane.'
   if (!count) return 'Za ovaj pojam nema rezultata. Neke objave možda nisu obuhvaćene pretragom.'
+  if (daily && active.data.days.length===1) return 'Stupac prikazuje današnje objave od ponoći prema zagrebačkom vremenu. Do trenutka pretrage pronađeno je oko '+num(count)+' objava.'
   if (daily) return 'Grafikon prikazuje broj pronađenih objava po danima prema zagrebačkom vremenu. U odabranom razdoblju ukupan broj objava iznosi oko '+num(count)+'.'
   return 'Stupci prikazuju zaokružene brojeve objava za do šest najzastupljenijih vrsta medija. Ukupan broj objava iznosi oko '+num(count)+', a broj zastupljenih vrsta medija iznosi '+num(sources.length)+'.'
 }
@@ -560,7 +569,7 @@ function showTable(daily) {
     <p><b>${esc(term)}</b> · ${esc(caption(daily))}</p>
     ${tableMarkup(headings,cells)}
     ${notes}
-    <p class="meta">${esc(t('rounded'))}<br>${date(data.days[0].date,true)} – ${date(data.days.at(-1).date,true)} · ${t('updated')} ${date(data.asOf,true)} ${time(data.asOf)} · zagrebačko vrijeme</p>`)
+    <p class="meta">${esc(t('rounded'))}<br>${dateRange(data.days)} · ${t('updated')} ${date(data.asOf,true)} ${time(data.asOf)} · zagrebačko vrijeme</p>`)
 }
 $('dailyTable').onclick=()=>showTable(true)
 $('allSources').onclick=()=>showTable(false)
@@ -575,7 +584,7 @@ $('compare').onclick=()=>{
     row([t('mentions'),...reports.map(r=>r.data?amount(r.data.summary.count):'—')])
   const missing=reports.some(r=>r.error)?'<p>'+t('incomplete')+'</p>':''
   const {days,asOf}=reports.find(r=>r.data).data
-  const windowLabel=date(days[0].date,true)+' – '+date(days.at(-1).date,true)+' · '+t('updated')+' '+date(asOf,true)+' '+time(asOf)+' · zagrebačko vrijeme'
+  const windowLabel=dateRange(days)+' · '+t('updated')+' '+date(asOf,true)+' '+time(asOf)+' · zagrebačko vrijeme'
   modal(t('summary'),'<p>'+t('compareNote')+'</p><p class="meta">'+esc(windowLabel)+'</p>'+missing+tableMarkup(headings,cells)+'<p class="meta">'+esc(t('rounded'))+'</p>')
 }
 

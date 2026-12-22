@@ -59,13 +59,42 @@ test('Zagreb days are adjacent including DST and leap February',()=>{
   assert.equal(search.to,'2026-03-30T12:20:30Z')
   const autumn=windowFor('30',Date.parse('2026-10-28T15:00Z'))
   assert.equal(autumn.days.length,30)
-  for(const [range,label,hours] of [[search,'2026-03-29',23],[autumn,'2026-10-25',25]]) {
+  for(const [range,label,hours] of [[search,'2026-03-29',23],[autumn,'2026-10-25',25],
+    [windowFor('5',now),'2026-03-29',23],[windowFor('3m',Date.parse('2026-12-22T11:00Z')),'2026-10-25',25]]) {
     const d=range.days.find(d=>d.date===label)
     assert.equal(Date.parse(d.to)-Date.parse(d.from)+1000,hours*3600000)
     range.days.slice(1).forEach((day,i)=>assert.equal(Date.parse(day.from),Date.parse(range.days[i].to)+1000))
   }
   assert.equal(windowFor('previous',Date.parse('2024-02-29T23:15Z')).days.length,29)
-  assert.throws(()=>windowFor('365'))
+  for (const period of ['365','90','3','3M','01','5 ',1,5,10,30,['1'],null,undefined]) {
+    assert.throws(()=>windowFor(period),{message:'period'})
+  }
+})
+
+test('one and five days begin at Zagreb midnight and include today through the cutoff',()=>{
+  const at=Date.parse('2026-12-31T23:15:00.900Z')
+  const one=windowFor('1',at)
+  assert.deepEqual(one.days,[{date:'2027-01-01',from:'2026-12-31T23:00:00Z',to:'2026-12-31T23:15:00Z'}])
+  const five=windowFor('5',at)
+  assert.equal(five.days.length,5)
+  assert.equal(five.from,'2026-12-27T23:00:00Z')
+  assert.deepEqual(five.days.at(-1),one.days[0])
+  const midnight=windowFor('1',Date.parse('2026-06-30T22:00:00Z'))
+  assert.equal(midnight.days[0].date,'2026-07-01')
+  assert.equal(midnight.from,midnight.to)
+})
+
+test('three calendar months exclude the clamped anniversary and include the current date',()=>{
+  for (const [last,first] of [
+    ['2026-12-22','2026-09-23'], ['2026-01-01','2025-10-02'], ['2024-02-29','2023-11-30'],
+    ['2024-05-28','2024-02-29'], ['2024-05-31','2024-03-01'], ['2025-05-29','2025-03-01'],
+    ['2026-07-31','2026-05-01']
+  ]) {
+    const range=windowFor('3m',Date.parse(last+'T12:00Z'))
+    assert.equal(range.days[0].date,first)
+    assert.equal(range.days.at(-1).date,last)
+    assert.equal(range.days.length,(Date.parse(last)-Date.parse(first))/86400000+1)
+  }
 })
 
 test('one quoted term per query, with a fixed cutoff and optional channel',()=>{
@@ -119,6 +148,29 @@ function browser(post) {
     return response
   }
 }
+
+test('new API periods keep the search cutoff and restrict daily requests to their date range',async t=>{
+  let time=now
+  t.mock.method(Date,'now',()=>time)
+  const calls=[]
+  const api=browser(async (_,method,body)=>{
+    calls.push(body.query)
+    return {count:5,typeToCount:{WEB:5}}
+  })
+  const cutoff='2026-03-30T12:20:30Z',today='2026-03-29T22:00:00Z'
+  for (const [period,from] of [['1',today],['5','2026-03-25T23:00:00Z'],['3m','2025-12-30T23:00:00Z']]) {
+    time=now
+    const {id,days}=await (await api('search',{terms:search.terms,period})).json()
+    assert.deepEqual(calls.at(-1).publishedTime,{from,to:cutoff})
+    time+=60000
+    assert.equal((await api('count',{id,day:days.length-1})).status,200)
+    assert.deepEqual(calls.at(-1).publishedTime,{from:today,to:cutoff})
+    assert.equal((await api('count',{id,day:days.length})).status,400)
+  }
+  assert.equal((await api('search',{terms:search.terms,period:'90'})).status,400)
+  assert.equal(calls.length,6)
+  assert.ok(calls.every(q=>q.feedTime.to===cutoff))
+})
 
 test('API rejects generic terms before any feed request, including added terms',async()=>{
   const calls=[]

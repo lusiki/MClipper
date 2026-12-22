@@ -20,14 +20,23 @@ export function windowFor(period, now = Date.now()) {
   if (period === 'previous') {
     end = Date.parse(stamp(end).slice(0, 7) + '-01') - DAY
     start = Date.parse(stamp(end).slice(0, 7) + '-01')
-  } else if (period === '10' || period === '30') {
+  } else if (period === '3m') {
+    // Exclude the same date three months ago, clamped to that month's last day.
+    const today = new Date(end)
+    const year = today.getUTCFullYear(), month = today.getUTCMonth() - 3
+    const sameDate = Date.UTC(year, month, today.getUTCDate())
+    const monthEnd = Date.UTC(year, month + 1, 0)
+    start = Math.min(sameDate, monthEnd) + DAY
+  } else if (['1','5','10','30'].includes(period)) {
     start = end - (Number(period) - 1) * DAY
   } else throw Error('period')
   const days = []
+  let from = midnight(stamp(start).slice(0, 10))
   for (let d = start; d <= end; d += DAY) {
     const date = stamp(d).slice(0, 10)
     const next = midnight(stamp(d + DAY).slice(0, 10))
-    days.push({date, from: stamp(midnight(date)), to: stamp(Math.min(next - 1000, cutoff))})
+    days.push({date, from: stamp(from), to: stamp(Math.min(next - 1000, cutoff))})
+    from = next
   }
   return {days, from: days[0].from, to: days.at(-1).to, asOf: stamp(cutoff), period}
 }
