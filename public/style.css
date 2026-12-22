@@ -12,19 +12,16 @@ button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
 button:disabled,select:disabled{opacity:.55;cursor:default}
 :is(button,select,a):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 svg{display:block;flex-shrink:0}
-h1,h2,.wordmark,.stats strong{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+h1,h2,.stats strong{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
 h1{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.05em;line-height:1.12;font-weight:630}
 h2{font-size:1.125rem;line-height:1.35;letter-spacing:-.025em;font-weight:620}
 h3{font-size:1rem;font-weight:620}
 .wrap{width:min(71rem,91%);margin-inline:auto}
-.top,.wordmark,.languages,.row,.tools,.query,#search,#entry,.actions,.select,.chip,.stats,footer,#pager,.welcome,#examples,.resultHead{display:flex;align-items:center}
-.top{height:4.5rem;gap:1.5rem}
-.wordmark{gap:.65rem;font-size:1.375rem;font-weight:680;letter-spacing:-.05em;margin-right:auto}
-.languages{gap:.625rem;border-left:1px solid var(--line);padding-left:1.375rem}
-.languages button{color:var(--muted);height:2rem;font-size:.875rem;font-weight:450}
-.languages [aria-pressed=true]{color:var(--ink);font-weight:690}
+.top,.row,.tools,.query,#search,#entry,.actions,.select,.chip,.stats,footer,#pager,.welcome,#examples,.resultHead{display:flex;align-items:center}
+.top{height:3.75rem;justify-content:flex-end}
+#help{min-height:2.5rem}
 .quiet,.link{color:var(--muted)}
-:is(.quiet,.link,.languages button,.sample):hover{color:var(--accent)}
+:is(.quiet,.link,.sample):hover{color:var(--accent)}
 .icon{color:var(--muted);min-height:1.75rem;min-width:1.75rem;border-radius:.375rem}
 .icon:hover{background:var(--soft);color:var(--ink)}
 
@@ -71,8 +68,7 @@ main.wrap{padding-block:clamp(5rem,20vh,14rem) 2rem;max-width:51rem}
 @keyframes spin{to{transform:rotate(1turn)}}
 
 /* Separate reports */
-.hasResults header{border-bottom:1px solid var(--line)}
-.hasResults main.wrap{max-width:none;padding-top:1.625rem}
+.hasResults main.wrap{max-width:none;padding-top:.25rem}
 .hasResults .heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hasResults #search:not(:focus-within){box-shadow:none}
 .hasResults #search{padding-block:.5rem;border-radius:.875rem}
@@ -192,12 +188,8 @@ dialog th:first-child{z-index:3}
   .sort{margin-left:0}
 }
 @media(max-width:48rem){
-  .top{height:4rem;gap:1rem}
-  .languages{padding-left:1rem}
-  .wordmark{font-size:1.25rem;gap:.5rem}
-  .wordmark img{width:1.625rem;height:1.625rem}
   main.wrap{padding-top:clamp(3rem,15vh,9rem)}
-  .hasResults main.wrap{padding-top:1rem}
+  .top{height:3.25rem}
   .heading{margin-bottom:1.625rem}
   .heading p{font-size:1rem}
   #search,.hasResults #search{display:block;padding:.875rem}
@@ -227,10 +219,6 @@ dialog th:first-child{z-index:3}
   #articles tr td:nth-child(3){order:3;max-width:100%}
 }
 @media(max-width:34rem){
-  .top{height:3.75rem;gap:.8rem}
-  .top .quiet span+span{display:none}
-  .top .quiet{height:2.25rem;min-width:2rem}
-  .languages{padding-left:.875rem}
   .heading p{margin-top:.75rem}
   .lens{display:none}
   .query{gap:.3rem}
@@ -260,7 +248,6 @@ dialog th:first-child{z-index:3}
   dialog{padding-inline:1rem}
 }
 @media(max-width:23rem){
-  .top{gap:.5rem}
   .heading h1{font-size:1.875rem}
   .welcome,#examples{gap:.75rem}
   .primary{padding-inline:.75rem}

@@ -15,7 +15,7 @@ function connect(points) {
   return path
 }
 
-export function timeline(el, result, values, color, {t, num, date, lang}) {
+export function timeline(el, result, values, color, {t, num, date, channel}) {
   const days = result.days
   const w = el.clientWidth, h = el.clientHeight
   const n = days.length
@@ -52,7 +52,7 @@ export function timeline(el, result, values, color, {t, num, date, lang}) {
   }
   const guides = []
   days.forEach((day,i)=>{
-    const guide = result.guides.filter(g=>g.date===day.date).map(g=>g.platform+' · '+g[lang]).join(' ')
+    const guide = result.guides.filter(g=>g.date===day.date).map(g=>channel(g.platform)+' · '+g.hr).join(' ')
     guides.push(guide)
     if (guide) svg += `<line x1="${x(i)}" y1="${top}" x2="${x(i)}" y2="${bottom}" stroke="#74758c" stroke-dasharray="4 3"><title>${esc(guide)}</title></line>`
     if (Number.isFinite(values[i])) {

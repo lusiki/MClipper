@@ -20,14 +20,14 @@ const env={...conf,...local,...process.env,SESSION_KEY:randomBytes(32).toString(
     next=available+670
     await sleep(Math.max(0,available-Date.now()))
   }}
-const files=new Map([['/','index.html'],...['style.css','app.mjs','chart.mjs','ui.mjs','terms.mjs','logo.svg'].map(n=>['/'+n,n])])
+const files=new Map([['/','index.html'],...['style.css','app.mjs','chart.mjs','ui.mjs','terms.mjs'].map(n=>['/'+n,n])])
 const server=createServer(async(req,res)=>{
   try {
     if ('http://'+req.headers.host!==home || (req.headers.origin && req.headers.origin!==home))
       return res.writeHead(403,headers).end()
     if (req.method==='GET' && files.has(req.url)) {
       const file=files.get(req.url)
-      const mime={'html':'text/html','css':'text/css','mjs':'text/javascript','svg':'image/svg+xml'}[file.split('.').at(-1)]
+      const mime={'html':'text/html','css':'text/css','mjs':'text/javascript'}[file.split('.').at(-1)]
       const data=readFileSync(new URL('./public/'+file,import.meta.url))
       return res.writeHead(200,{...headers,'Content-Type':mime+'; charset=utf-8'}).end(data)
     }
@@ -44,16 +44,16 @@ const open=()=>{
 server.on('error',async error=>{
   if(error.code==='EADDRINUSE') {
     const page=await fetch(home,{redirect:'error',signal:AbortSignal.timeout(2000)}).catch(()=>null)
-    if(page?.ok && (await page.text()).includes('<title>MediaScope</title>')){
-      console.log('MediaScope is already open at '+home)
+    if(page?.ok && (await page.text()).includes('<title>Pretraga hrvatskih medija</title>')){
+      console.log('Pretraga je već otvorena na adresi '+home)
       open()
       return
     }
   }
-  console.error('Cannot open '+home+'. Set MEDIA_PORT to another available port.')
+  console.error('Ne mogu otvoriti adresu '+home+'. Postavite MEDIA_PORT na neki drugi slobodan priključak.')
   process.exitCode=1
 })
 server.listen(port,'127.0.0.1',()=>{
-  console.log('MediaScope  '+home+'\nKeep this window open while searching. Press Ctrl+C to stop.')
+  console.log('Pretraga hrvatskih medija  '+home+'\nOstavite ovaj prozor otvoren tijekom pretrage. Za prekid pritisnite Ctrl+C.')
   open()
 })

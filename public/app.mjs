@@ -1,31 +1,28 @@
 import { cleanTerms } from './terms.mjs'
-import { copy, names, icon, esc } from './ui.mjs'
+import { copy, channel, icon, esc } from './ui.mjs'
 import { timeline } from './chart.mjs'
 
 const $ = id => document.getElementById(id)
-const localized = pair => pair[lang === 'hr' ? 1 : 0]
-const t = key => localized(copy[key] || copy.upstream)
-const channel = key => names[key] ? localized(names[key]) : key
-const num = n => n.toLocaleString(lang === 'hr' ? 'hr-HR' : 'en-GB')
-const format = (stamp, options) => new Date(stamp).toLocaleString(lang === 'hr'?'hr-HR':'en-GB', {timeZone:'Europe/Zagreb',...options})
+const t = key => copy[key] || copy.upstream
+const num = n => n.toLocaleString('hr-HR')
+const format = (stamp, options) => new Date(stamp).toLocaleString('hr-HR', {timeZone:'Europe/Zagreb',...options})
 const date = (stamp, year = false) => format(stamp,{day:'numeric', month:'short', ...(year && {year:'numeric'})})
 const time = stamp => format(stamp,{hour:'2-digit', minute:'2-digit', hourCycle:'h23'})
 const badge = label => `<span class="badge">${esc(label)}</span>`
 const retry = code => `<span>${t(code)}</span> <button class="link retry">${t('retry')}</button>`
 const loading = key => `<span class="spinner"></span> ${t(key)}`
 
-let lang = localStorage.getItem('mediascope.lang') === 'hr' ? 'hr' : 'en'
 let draft = []
 let skipped = []
 let nextRequest=0
 const examples=[
-  [['Croatian cities','Hrvatski gradovi'],['Zagreb','Split','Rijeka','Osijek']],
-  [['Technology','Tehnologija'],['Umjetna inteligencija','Robotika','Tehnologija']],
-  [['Sports','Sport'],['Dinamo','Hajduk','HNL']]
+  ['Hrvatski gradovi',['Zagreb','Split','Rijeka','Osijek']],
+  ['Tehnologija',['Umjetna inteligencija','Robotika','Tehnologija']],
+  ['Sport',['Dinamo','Hajduk','HNL']]
 ]
 function showExamples() {
   $('examples').innerHTML=examples.map(([label,terms],i)=>
-    `<button type="button" class="sample" data-example="${i}" title="${terms.join(' · ')}">${localized(label)}</button>`).join('')
+    `<button type="button" class="sample" data-example="${i}" title="${terms.join(' · ')}">${label}</button>`).join('')
 }
 $('examples').onclick=e=>{
   const btn=e.target.closest('button')
@@ -63,11 +60,9 @@ async function api(route, input, signal) {
   return body
 }
 
-function translate() {
-  document.documentElement.lang = lang
+function initialize() {
   showExamples()
   for (const el of document.querySelectorAll('[data-copy]')) el.textContent=t(el.dataset.copy)
-  for (const id of ['en','hr']) $(id).setAttribute('aria-pressed',String(id===lang))
   for (const id of ['clear','order','close','period','dailyTable','allSources','help']) {
     $(id).title=t(({dailyTable:'dailyDetails',allSources:'channelDetails'})[id] || id)
     if (!['dailyTable','allSources'].includes(id)) $(id).setAttribute('aria-label',$(id).title)
@@ -391,7 +386,7 @@ function draw() {
     $('plot').onpointermove=$('plot').onpointerleave=null
     return
   }
-  timeline($('plot'),active.data,active.values,getComputedStyle($('plot')).getPropertyValue('--accent').trim(),{t,num,date,lang})
+  timeline($('plot'),active.data,active.values,getComputedStyle($('plot')).getPropertyValue('--accent').trim(),{t,num,date,channel})
 }
 new ResizeObserver(draw).observe($('plot'))
 
@@ -542,25 +537,10 @@ $('modal').onclick = e=>{if (e.target===$('modal')) $('modal').close()}
 
 function caption(daily) {
   const {count, sources} = selected()
-  if (count===null) return localized([
-    'The selection contains fewer than five matches. Individual links are hidden.',
-    'Za ovaj je odabir pronađeno manje od pet objava. Poveznice nisu prikazane.'
-  ])
-  if (!count) return localized([
-    'No records matched this term. The feed may omit some coverage.',
-    'Za ovaj pojam nema rezultata. Neke objave možda nisu obuhvaćene pretragom.'
-  ])
-  const records = count===1?'record':'records'
-  if (daily) {
-    return localized([
-      'The line shows matching records by publication day in Zagreb. The feed returned about '+num(count)+' '+records+' for the selected period.',
-      'Grafikon prikazuje broj pronađenih objava po danima prema zagrebačkom vremenu. U odabranom razdoblju ukupan broj objava iznosi oko '+num(count)+'.'
-    ])
-  }
-  return localized([
-    'The bars compare rounded counts for up to six leading channels. The feed returned about '+num(count)+' '+records+' across '+num(sources.length)+(sources.length===1?' channel.':' channels.'),
-    'Stupci prikazuju zaokružene brojeve objava za do šest najzastupljenijih vrsta medija. Ukupan broj objava iznosi oko '+num(count)+', a broj zastupljenih vrsta medija iznosi '+num(sources.length)+'.'
-  ])
+  if (count===null) return 'Za ovaj je odabir pronađeno manje od pet objava. Poveznice nisu prikazane.'
+  if (!count) return 'Za ovaj pojam nema rezultata. Neke objave možda nisu obuhvaćene pretragom.'
+  if (daily) return 'Grafikon prikazuje broj pronađenih objava po danima prema zagrebačkom vremenu. U odabranom razdoblju ukupan broj objava iznosi oko '+num(count)+'.'
+  return 'Stupci prikazuju zaokružene brojeve objava za do šest najzastupljenijih vrsta medija. Ukupan broj objava iznosi oko '+num(count)+', a broj zastupljenih vrsta medija iznosi '+num(sources.length)+'.'
 }
 const head=arr=>'<tr>'+arr.map(s=>'<th>'+esc(s)+'</th>').join('')+'</tr>'
 const row=arr=>'<tr>'+arr.map(s=>'<td>'+esc(s)+'</td>').join('')+'</tr>'
@@ -571,16 +551,16 @@ function showTable(daily) {
   const {term,data,values}=active
   const headings=head([t(daily?'day':'channel'),term])
   const cells=daily ? data.days.map((d,i)=>row([
-    d.date+(data.period!=='previous' && i===data.days.length-1?' · '+t('today'):''),
+    date(d.date,true)+(data.period!=='previous' && i===data.days.length-1?' · '+t('today'):''),
     dailyLabel(values[i])
   ])).join('') : selected().sources.map(([key,n])=>row([channel(key),amount(n)])).join('')+
     row([t('mentions'),amount(selected().count)])
-  const notes=daily?data.guides.map(g=>'<p>'+esc(g.date+' · '+g.platform+' · '+g[lang])+'</p>').join(''):''
+  const notes=daily?data.guides.map(g=>'<p>'+esc(date(g.date,true)+' · '+channel(g.platform)+' · '+g.hr)+'</p>').join(''):''
   modal(t(daily?'volume':'sources'),`
     <p><b>${esc(term)}</b> · ${esc(caption(daily))}</p>
     ${tableMarkup(headings,cells)}
     ${notes}
-    <p class="meta">MediaScope · ${esc(t('rounded'))} · ${data.days[0].date} – ${data.days.at(-1).date} · Europe/Zagreb<br>${t('updated')} ${data.asOf}</p>`)
+    <p class="meta">${esc(t('rounded'))}<br>${date(data.days[0].date,true)} – ${date(data.days.at(-1).date,true)} · ${t('updated')} ${date(data.asOf,true)} ${time(data.asOf)} · zagrebačko vrijeme</p>`)
 }
 $('dailyTable').onclick=()=>showTable(true)
 $('allSources').onclick=()=>showTable(false)
@@ -595,7 +575,7 @@ $('compare').onclick=()=>{
     row([t('mentions'),...reports.map(r=>r.data?amount(r.data.summary.count):'—')])
   const missing=reports.some(r=>r.error)?'<p>'+t('incomplete')+'</p>':''
   const {days,asOf}=reports.find(r=>r.data).data
-  const windowLabel=date(days[0].date,true)+' – '+date(days.at(-1).date,true)+' · '+t('updated')+' '+date(asOf,true)+' '+time(asOf)+' · Europe/Zagreb'
+  const windowLabel=date(days[0].date,true)+' – '+date(days.at(-1).date,true)+' · '+t('updated')+' '+date(asOf,true)+' '+time(asOf)+' · zagrebačko vrijeme'
   modal(t('summary'),'<p>'+t('compareNote')+'</p><p class="meta">'+esc(windowLabel)+'</p>'+missing+tableMarkup(headings,cells)+'<p class="meta">'+esc(t('rounded'))+'</p>')
 }
 
@@ -605,28 +585,23 @@ function csvCell(value) {
 }
 $('export').onclick=()=>{
   const {term,data,values}=active
-  const rows=[['source','as_of_utc','from_utc','to_utc','zone','term','measure','channel','date','count','guide_en','guide_hr']]
-  const prefix=['MediaScope · rounded to 5',data.asOf,data.from,data.to,'Europe/Zagreb',term]
+  const rows=[['izvor','presjek_utc','od_utc','do_utc','vremenska_zona','pojam','prikaz','vrsta_medija','datum','broj_objava','napomena']]
+  const prefix=['Hrvatski mediji · zaokruženo na višekratnik broja pet',data.asOf,data.from,data.to,'Europe/Zagreb',term]
   for(const [key,n] of selected().sources)
-    rows.push([...prefix,'channel',key,'',n??'<5','',''])
-  rows.push([...prefix,'total','','',selected().count??'<5','',''])
+    rows.push([...prefix,'Po vrsti medija',channel(key),'',n??'<5',''])
+  rows.push([...prefix,'Ukupno','','',selected().count??'<5',''])
   data.days.forEach(({date},i)=>{
     const guides=data.guides.filter(g=>g.date===date)
-    rows.push([...prefix,'daily','',date,values[i]==='failed'?'PENDING-DATA':values[i]==='withheld'?'WITHHELD':values[i]??'<5',
-      ...['en','hr'].map(l=>guides.map(g=>g.platform+' '+g[l]).join(' | '))])
+    const value=values[i]==='failed'?'NEDOSTUPNO':values[i]==='withheld'?'SKRIVENO':values[i]??'<5'
+    rows.push([...prefix,'Po danu','',date,value,guides.map(g=>channel(g.platform)+' · '+g.hr).join(' | ')])
   })
   const blob=new Blob(['\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})
   const a=document.createElement('a')
   a.href=URL.createObjectURL(blob)
-  a.download='MediaScope-'+term.replace(/[^\p{L}\p{N}-]/gu,'_')+'-'+data.days[0].date+'-'+data.days.at(-1).date+'.csv'
+  a.download='Objave-'+term.replace(/[^\p{L}\p{N}-]/gu,'_')+'-'+data.days[0].date+'-'+data.days.at(-1).date+'.csv'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML=icon(el.dataset.icon)
-for (const id of ['en','hr']) $(id).onclick=()=>{
-  lang=id
-  localStorage.setItem('mediascope.lang',lang)
-  translate()
-}
-translate()
+initialize()

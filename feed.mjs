@@ -38,7 +38,7 @@ export function guidesIn(csv, days) {
     if (!days.some(d => d.date === line.slice(0, 10))) continue
     const row = line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(s =>
       s.replace(/^"|"$/g, '').replaceAll('""', '"'))
-    if (row.at(-1) === 'yes') guides.push({date: row[0], platform: row[2], en: row[4], hr: row[5]})
+    if (row.at(-1) === 'yes') guides.push({date: row[0], platform: row[2], hr: row[5]})
   }
   return guides
 }

@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import { cleanTerms } from './public/terms.mjs'
+import { copy, names, channel } from './public/ui.mjs'
 import { windowFor, queryFor, totals, summary, projectRow, guidesIn, rounded, forbidden } from './feed.mjs'
 import { apiRequest, throttle } from './api.mjs'
 
@@ -15,6 +16,22 @@ const env={MEDIA_TOKEN:'test-only-secret',MEDIA_ENDPOINT:'https://example.org/ap
 const example={id:'fixture',type:'instagram',url:'https://www.instagram.com/p/TEST/?utm_source=abc',
   title:'ČAKOVEC',fullText:'Novi Zagreb', insertTime:now/1000 - 20,author:'hidden'}
 const blocked=forbidden(env)
+
+test('Croatian search and help need no language selector or branding',()=>{
+  const html=readFileSync(new URL('./public/index.html',import.meta.url),'utf8')
+  assert.match(html,/<html\b[^>]*\blang=["']hr["']/i)
+  assert.doesNotMatch(html,/logo\.svg|wordmark|mediascope|languages|\bid=["'](?:hr|en)["']/i)
+  assert.equal(copy.search,'Pretraži')
+  assert.equal(names.WEB,'Portali')
+  assert.equal(channel('Web'),'Portali')
+  assert.equal(channel('Web (example.hr)'),'Portal (example.hr)')
+  assert.equal(channel('Comment'),'Komentari')
+  assert.equal(channel('ALL'),'Sve vrste medija')
+  assert.notEqual(channel('UNLISTED'),channel('SECOND_UNLISTED'))
+  const [title,body]=copy.usage
+  assert.match(title,/pojm/i)
+  assert.match(body,/riječ/i)
+})
 
 test('terms normalize accented text and spaces, deduplicate, and enforce limits',()=>{
   assert.deepEqual(cleanTerms([' čakovec ','ČAKOVEC',' Novi  Zagreb ']),['čakovec','Novi Zagreb'])
@@ -71,8 +88,11 @@ test('rounding, missing records, suppressed positives and real zero stay distinc
   assert.throws(()=>totals({count:1}))
   assert.throws(()=>totals({count:2,typeToCount:{WEB:1}}))
   assert.throws(()=>totals({}))
-  const diary='2026-03-21,day,X,a,"test, here",tu,x,h,y,,yes\n2026-03-22,day,Y,a,x,y,x,h,y,,no'
-  assert.equal(guidesIn(diary,search.days).length,1)
+})
+
+test('chart notes keep only the Croatian text of visible entries',()=>{
+  const diary='2026-03-21,day,X,a,"test, here","bilješka, ovdje",x,h,y,,yes\n2026-03-22,day,Y,a,x,y,x,h,y,,no'
+  assert.deepEqual(guidesIn(diary,search.days),[{date:'2026-03-21',platform:'X',hr:'bilješka, ovdje'}])
 })
 
 test('projection keeps only direct post links, day, tags, platform and host',()=>{

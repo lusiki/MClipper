@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const read = f=>readFileSync(f,'utf8')
 const assets={}
-for (const name of ['index.html','app.mjs','chart.mjs','style.css','ui.mjs','terms.mjs','logo.svg']) {
-  const mime={'html':'text/html','css':'text/css','mjs':'text/javascript','svg':'image/svg+xml'}[name.split('.').at(-1)]
+for (const name of ['index.html','app.mjs','chart.mjs','style.css','ui.mjs','terms.mjs']) {
+  const mime={'html':'text/html','css':'text/css','mjs':'text/javascript'}[name.split('.').at(-1)]
   assets[name==='index.html'?'/':'/'+name]=[mime+'; charset=utf-8',read('public/'+name)]
 }
 // Bundle only these standalone ES modules and public assets. No system
